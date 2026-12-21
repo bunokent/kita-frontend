@@ -219,6 +219,169 @@
   animation: stake-arrive 150ms ease-out;
 }
 
+/* --- Landing page: motion layers and ledger textures --- */
+
+@layer components {
+  /* Masked line reveals: each line rides up from behind its own clip.
+     The padding/margin pair keeps descenders from being cut off. */
+  .line {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.12em;
+    margin-bottom: -0.12em;
+  }
+
+  .line-inner {
+    display: block;
+    will-change: transform;
+  }
+
+  /* Ruled-paper texture, like the coordinator's columnar pad. */
+  .landing-rules {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 46px,
+      color-mix(in srgb, var(--color-rule) 55%, transparent) 46px,
+      color-mix(in srgb, var(--color-rule) 55%, transparent) 47px
+    );
+    -webkit-mask-image: linear-gradient(to bottom, black 30%, transparent 95%);
+    mask-image: linear-gradient(to bottom, black 30%, transparent 95%);
+  }
+
+  /* Soft colour blooms behind the hero. */
+  .landing-glow {
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--color-pechay-tint) 95%, transparent),
+      transparent
+    );
+  }
+
+  .landing-glow-warm {
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--color-kalabasa) 16%, transparent),
+      transparent
+    );
+  }
+
+  /* Sticky header picks up a paper veil once the page scrolls. */
+  .landing-header {
+    border-bottom: 1px solid transparent;
+    transition:
+      background-color 300ms ease,
+      border-color 300ms ease;
+  }
+
+  .landing-header.is-scrolled {
+    background-color: color-mix(in srgb, var(--color-paper) 86%, transparent);
+    border-bottom-color: var(--color-rule);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+
+  /* The ledger card lifts gently when pointed at. */
+  .hero-card {
+    transition:
+      transform 400ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 300ms ease;
+  }
+
+  .hero-card:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--color-pechay) 35%, var(--color-rule));
+  }
+
+  .school-seal-wrap {
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, var(--color-pechay-tint) 72%, transparent),
+      0 5px 14px rgb(31 42 33 / 10%);
+  }
+
+  .school-seal {
+    filter: saturate(0.88) contrast(1.04);
+  }
+
+  /* Crop ticker: a quiet band of the garden's own vocabulary. */
+  .marquee {
+    overflow: hidden;
+    border-block: 1px solid var(--color-rule);
+    background: var(--color-surface);
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      black 10%,
+      black 90%,
+      transparent
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black 10%,
+      black 90%,
+      transparent
+    );
+  }
+
+  .marquee:hover .marquee-track {
+    animation-play-state: paused;
+  }
+
+  .marquee-track {
+    display: flex;
+    width: max-content;
+    animation: marquee-scroll 48s linear infinite;
+    will-change: transform;
+  }
+
+  .marquee-group {
+    display: flex;
+    flex: none;
+    align-items: center;
+  }
+
+  .marquee-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.75rem;
+    padding: 0.8rem 1.75rem 0.8rem 0;
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--color-ink-soft);
+    white-space: nowrap;
+  }
+
+  .marquee-dot {
+    width: 7px;
+    height: 7px;
+    transform: rotate(45deg);
+    background: var(--color-kalabasa);
+  }
+
+  /* The rule a feature row sits on draws itself in on scroll. */
+  .feature-row {
+    position: relative;
+  }
+
+  .feature-rule {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--color-rule);
+    transform-origin: left center;
+  }
+}
+
+@keyframes marquee-scroll {
+  to {
+    transform: translateX(-25%);
+  }
+}
+
 /* --- Printing (reports): black ink on white, A4 portrait --- */
 
 @page {
