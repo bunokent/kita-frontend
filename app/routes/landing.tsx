@@ -7,23 +7,25 @@ const SCHOOL_NAME = "President Carlos P. Garcia Memorial High School";
 export default function LandingPage() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#f7f8f2] text-ink">
-      <header className="mx-auto flex min-h-20 max-w-7xl items-center justify-between px-5 py-4 md:px-8">
-        <Link to="/" className="flex items-center gap-3" aria-label="KITA home">
-          <KitaLogo size={42} />
+      <header className="mx-auto flex min-h-20 max-w-7xl items-center justify-between border-b border-rule px-5 py-4 md:px-8">
+        <Link to="/welcome" className="flex items-center gap-3" aria-label="KITA home">
+          <KitaLogo size={44} />
           <div>
             <p className="font-display text-title font-bold leading-none">KITA</p>
-            <p className="mt-1 text-[11px] font-medium tracking-[0.14em] text-ink-soft">
+            <p className="mt-1 text-[10px] font-semibold tracking-[0.16em] text-ink-soft">
               GULAYAN NG PAARALAN
             </p>
           </div>
         </Link>
-        <Link
-          to="/login"
-          className="inline-flex min-h-11 items-center gap-2 rounded-md border border-pechay px-4 font-medium text-pechay transition-colors hover:bg-pechay hover:text-white"
-        >
-          Sign in
-          <ArrowRight size={17} aria-hidden="true" />
-        </Link>
+        <nav className="flex items-center gap-2" aria-label="Landing navigation">
+          <Link
+            to="/login"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md bg-pechay px-5 font-semibold text-white transition-colors hover:bg-[#16482e]"
+          >
+            Sign in
+            <ArrowRight size={17} aria-hidden="true" />
+          </Link>
+        </nav>
       </header>
 
       <section className="mx-auto grid max-w-7xl items-center gap-10 px-5 pb-16 pt-10 md:grid-cols-[1.08fr_0.92fr] md:px-8 md:pb-24 md:pt-16">
@@ -39,21 +41,20 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <h1 className="max-w-xl font-display text-[clamp(2.7rem,8vw,5.8rem)] font-bold leading-[0.92] tracking-[-0.04em]">
-            The garden ledger,
-            <span className="block text-pechay">made clear.</span>
+          <h1 className="max-w-[13ch] font-display text-[clamp(2.8rem,7.5vw,5.7rem)] font-bold leading-[0.9] tracking-[-0.045em]">
+            Every harvest,
+            <span className="block text-pechay">accounted for.</span>
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-ink-soft">
-            Record GPP sales, expenses, plantings and reports in one calm ledger.
-            Reconcile every school year, then prepare the form that the school
-            needs.
+            Keep vegetable sales, school income and expenses in one dependable record.
+            Follow every planting and prepare school reports without starting over.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link
               to="/login"
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-pechay px-5 font-semibold text-white transition-colors hover:bg-[#16482e]"
             >
-              Open the ledger
+              Open KITA
               <ArrowRight size={18} aria-hidden="true" />
             </Link>
           </div>

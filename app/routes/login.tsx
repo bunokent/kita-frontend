@@ -24,7 +24,7 @@ export default function LoginPage() {
   }
 
   if (username) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/app" replace />;
   }
 
   async function onSubmit(event: FormEvent) {
@@ -33,7 +33,7 @@ export default function LoginPage() {
     setBusy(true);
     try {
       await login(user, password);
-      navigate("/", { replace: true });
+      navigate("/app", { replace: true });
     } catch (err) {
       setError(
         errorMessage(err, "Could not sign in. Check your username and password."),

@@ -1,3 +1,4 @@
+import * as XLSX from "@e965/xlsx";
 import {
   SCHOOL_ADDRESS,
   SCHOOL_NAME,
@@ -18,8 +19,8 @@ function fileName(reportTitle: string, schoolYear: string, extension: string) {
   return `KITA-${safeTitle}-${safeYear}.${extension}`;
 }
 
-function downloadBlob(content: string, type: string, name: string) {
-  const blob = new Blob(["\uFEFF", content], { type });
+function downloadBlob(content: BlobPart, type: string, name: string) {
+  const blob = new Blob([content], { type });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -30,55 +31,66 @@ function downloadBlob(content: string, type: string, name: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function excelXmlText(value: string | number | null) {
-  if (value === null) return "";
-  if (typeof value === "number") {
-    return `<Cell><Data ss:Type="Number">${value}</Data></Cell>`;
-  }
-  return `<Cell><Data ss:Type="String">${escapeXml(String(value))}</Data></Cell>`;
-}
-
 export async function downloadExcel(
   reportTitle: string,
   schoolYear: string,
   tables: ReportTable[],
 ) {
-  const tableXml = tables.map((table) => {
-    const header = table.columns
-      .map((column) => `<Cell ss:StyleID="Header"><Data ss:Type="String">${escapeXml(column)}</Data></Cell>`)
-      .join("");
-    const rows = table.rows
-      .map((row) => `<Row>${row.map(excelXmlText).join("")}</Row>`)
-      .join("");
-    return `${tables.length > 1 ? `<Row><Cell ss:MergeAcross="${Math.max(table.columns.length - 1, 0)}" ss:StyleID="Section"><Data ss:Type="String">${escapeXml(table.title)}</Data></Cell></Row>` : ""}
-<Row>${header}</Row>${rows}`;
-  }).join("<Row></Row>");
+  const workbook = XLSX.utils.book_new();
+  const rows: (string | number)[][] = [];
 
-  const xml = `<?xml version="1.0"?>
-<?mso-application progid="Excel.Sheet"?>
-<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
- xmlns:o="urn:schemas-microsoft-com:office:office"
- xmlns:x="urn:schemas-microsoft-com:office:excel"
- xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
- <Styles>
-  <Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Bottom"/><Borders/><Font ss:FontName="Calibri" ss:Size="11"/><Interior/><NumberFormat/><Protection/></Style>
-  <Style ss:ID="Header"><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1E5B3A" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/></Borders></Style>
-  <Style ss:ID="Section"><Font ss:FontName="Calibri" ss:Size="12" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1E5B3A" ss:Pattern="Solid"/><Alignment ss:Horizontal="Left"/></Style>
- </Styles>
- <Worksheet ss:Name="Report">
-  <Table>
-   ${tableColumnsXml(tables[0]?.columns.length ?? 1)}
-   <Row><Cell ss:MergeAcross="${Math.max((tables[0]?.columns.length ?? 1) - 1, 0)}" ss:StyleID="Title"><Data ss:Type="String">${escapeXml(SCHOOL_NAME)}</Data></Cell></Row>
-   <Row><Cell ss:MergeAcross="${Math.max((tables[0]?.columns.length ?? 1) - 1, 0)}"><Data ss:Type="String">Address: ${escapeXml(SCHOOL_ADDRESS)} • Phone: ${escapeXml(SCHOOL_PHONE)}</Data></Cell></Row>
-   <Row><Cell ss:MergeAcross="${Math.max((tables[0]?.columns.length ?? 1) - 1, 0)}" ss:StyleID="Section"><Data ss:Type="String">${escapeXml(reportTitle)}</Data></Cell></Row>
-   <Row><Cell ss:MergeAcross="${Math.max((tables[0]?.columns.length ?? 1) - 1, 0)}"><Data ss:Type="String">S.Y. ${escapeXml(schoolYear)}</Data></Cell></Row>
-   ${tableXml}
-  </Table>
-  <WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><PageSetup><Layout x:Orientation="Portrait"/><PageMargins x:Bottom="0.5" x:Left="0.5" x:Right="0.5" x:Top="0.5"/></PageSetup><FitToPage/><Print><FitWidth>1</FitWidth><FitHeight>0</FitHeight></Print></WorksheetOptions>
- </Worksheet>
-</Workbook>`;
+  rows.push([SCHOOL_NAME]);
+  rows.push([`Address: ${SCHOOL_ADDRESS}`]);
+  rows.push([`Phone: ${SCHOOL_PHONE}`]);
+  rows.push([reportTitle]);
+  rows.push([`S.Y. ${schoolYear}`]);
+  rows.push([]);
 
-  downloadBlob(xml, "application/vnd.ms-excel;charset=utf-8", fileName(reportTitle, schoolYear, "xls"));
+  tables.forEach((table, tableIndex) => {
+    if (tables.length > 1) rows.push([table.title]);
+    rows.push(table.columns);
+    table.rows.forEach((row) => rows.push(row.map((value) => value ?? "") as (string | number)[]));
+    if (tableIndex < tables.length - 1) rows.push([]);
+  });
+
+  const sheet = XLSX.utils.aoa_to_sheet(rows);
+
+  sheet["!cols"] = Array.from(
+    { length: Math.max(...tables.map((table) => table.columns.length), 1) },
+    (_, columnIndex) => ({
+      wch: Math.max(
+        14,
+        ...tables.flatMap((table) =>
+          [table.columns[columnIndex], ...table.rows.map((row) => row[columnIndex])]
+            .filter((value): value is string | number => value !== null && value !== undefined)
+            .map((value) => String(value).length + 2),
+        ),
+      ),
+    }),
+  );
+
+  sheet["!merges"] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: Math.max((tables[0]?.columns.length ?? 1) - 1, 0) } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: Math.max((tables[0]?.columns.length ?? 1) - 1, 0) } },
+    { s: { r: 2, c: 0 }, e: { r: 2, c: Math.max((tables[0]?.columns.length ?? 1) - 1, 0) } },
+    { s: { r: 3, c: 0 }, e: { r: 3, c: Math.max((tables[0]?.columns.length ?? 1) - 1, 0) } },
+    { s: { r: 4, c: 0 }, e: { r: 4, c: Math.max((tables[0]?.columns.length ?? 1) - 1, 0) } },
+  ];
+
+  sheet["A1"].s = { font: { bold: true, sz: 16, color: { rgb: "1E5B3A" } }, alignment: { horizontal: "center" } };
+  sheet["A4"].s = { font: { bold: true, sz: 14 }, alignment: { horizontal: "center" } };
+  sheet["A5"].s = { alignment: { horizontal: "center" } };
+
+  workbook.Props = {
+    Title: reportTitle,
+    Subject: `S.Y. ${schoolYear}`,
+    Author: "KITA — Gulayan ng Paaralan",
+    Company: SCHOOL_NAME,
+  };
+
+  XLSX.utils.book_append_sheet(workbook, sheet, "Report");
+  const buffer = XLSX.write(workbook, { bookType: "xlsx", type: "array", compression: true });
+  downloadBlob(buffer, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName(reportTitle, schoolYear, "xlsx"));
 }
 
 export function downloadWord(
@@ -118,14 +130,6 @@ ${tableHtml}
 </html>`;
 
   downloadBlob(html, "application/msword;charset=utf-8", fileName(reportTitle, schoolYear, "doc"));
-}
-
-function tableColumnsXml(count: number) {
-  return `<Column ss:Width="110"/>`.repeat(Math.max(count, 1));
-}
-
-function escapeXml(value: string) {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 }
 
 function escapeHtml(value: string | number | null) {

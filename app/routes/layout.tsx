@@ -30,14 +30,14 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { to: "/", label: "Home", icon: Home, bottom: true },
-  { to: "/sales", label: "Sales", icon: ShoppingBasket, bottom: true },
-  { to: "/other-income", label: "Other income", icon: Coins },
-  { to: "/expenses", label: "Expenses", icon: Receipt, bottom: true },
-  { to: "/plantings", label: "Plantings", icon: Sprout, bottom: true },
-  { to: "/reports", label: "Reports", icon: FileText, bottom: true },
-  { to: "/school-years", label: "School Year", icon: CalendarDays },
-  { to: "/settings", label: "Settings", icon: Settings },
+  { to: "/app", label: "Home", icon: Home, bottom: true },
+  { to: "/app/sales", label: "Sales", icon: ShoppingBasket, bottom: true },
+  { to: "/app/other-income", label: "Other income", icon: Coins },
+  { to: "/app/expenses", label: "Expenses", icon: Receipt, bottom: true },
+  { to: "/app/plantings", label: "Plantings", icon: Sprout, bottom: true },
+  { to: "/app/reports", label: "Reports", icon: FileText, bottom: true },
+  { to: "/app/school-years", label: "School Year", icon: CalendarDays },
+  { to: "/app/settings", label: "Settings", icon: Settings },
 ];
 
 /**
@@ -63,7 +63,7 @@ export default function LayoutRoute() {
 
   function handleLogout() {
     logout();
-    navigate("/login", { replace: true });
+    navigate("/", { replace: true });
   }
 
   return (
@@ -106,7 +106,7 @@ function Shell({ username, moreOpen, setMoreOpen, onLogout }: ShellProps) {
             <NavLink
               key={item.to}
               to={item.to}
-              end={item.to === "/"}
+              end={item.to === "/app"}
               className={({ isActive }) =>
                 `flex min-h-11 items-center gap-3 border-l-[3px] px-4 py-2 transition-colors ${
                   isActive
@@ -167,7 +167,7 @@ function Shell({ username, moreOpen, setMoreOpen, onLogout }: ShellProps) {
             <NavLink
               key={item.to}
               to={item.to}
-              end={item.to === "/"}
+              end={item.to === "/app"}
               className={({ isActive }) =>
                 `flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 py-1 text-step-0 ${
                   isActive
