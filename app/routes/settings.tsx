@@ -33,7 +33,7 @@ const passwordSchema = z.object({
 });
 
 export default function SettingsPage() {
-  const { username } = useAuth();
+  const { username, setDisplayName } = useAuth();
   const { showToast } = useToast();
   const [profile, setProfile] = useState<MeResponse | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
@@ -66,6 +66,7 @@ export default function SettingsPage() {
             <DisplayNameForm
               initialName={profile?.display_name ?? ""}
               onSaved={(displayName) => {
+                setDisplayName(displayName || null);
                 setProfile((current) =>
                   current ? { ...current, display_name: displayName } : current,
                 );

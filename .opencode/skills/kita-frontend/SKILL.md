@@ -12,6 +12,7 @@ Use this skill when changing `kita-frontend`, its user experience, frontend conf
 - This frontend is part of KITA, a personal school-garden and Gulayan sa Paaralan Program ledger created for the developer's mother, a school GPP Coordinator.
 - The backend is a separate repository at `../KitaBackend`; do not change it unless the user explicitly asks.
 - Keep the existing garden-ledger visual identity, responsive behavior, accessibility, and established component patterns.
+- The profile uses the account display name (falling back to username), and its leaf indicator checks real internet reachability in addition to browser network events. Keep the public probe lightweight and document any change to its behavior or endpoint.
 - Preserve harvesting-only sales entry, failed-planting notes, 10-row pagination, branded exports, and computed (not persisted) totals unless the user explicitly changes those requirements.
 
 ## Documentation is part of every system change

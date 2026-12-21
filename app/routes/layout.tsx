@@ -75,7 +75,7 @@ const ALL_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
  * More sheet on phones, the school year selector in the header.
  */
 export default function LayoutRoute() {
-  const { username, ready, logout } = useAuth();
+  const { username, displayName, ready, logout } = useAuth();
   const navigate = useNavigate();
   const [moreOpen, setMoreOpen] = useState(false);
 
@@ -100,6 +100,7 @@ export default function LayoutRoute() {
     <SchoolYearProvider>
       <Shell
         username={username}
+        displayName={displayName}
         moreOpen={moreOpen}
         setMoreOpen={setMoreOpen}
         onLogout={handleLogout}
@@ -110,12 +111,13 @@ export default function LayoutRoute() {
 
 interface ShellProps {
   username: string;
+  displayName: string | null;
   moreOpen: boolean;
   setMoreOpen: (open: boolean) => void;
   onLogout: () => void;
 }
 
-function Shell({ username, moreOpen, setMoreOpen, onLogout }: ShellProps) {
+function Shell({ username, displayName, moreOpen, setMoreOpen, onLogout }: ShellProps) {
   const { years, selectedId, setSelectedId } = useSchoolYear();
   const online = useOnlineStatus();
   const location = useLocation();
@@ -236,6 +238,7 @@ function Shell({ username, moreOpen, setMoreOpen, onLogout }: ShellProps) {
               </label>
               <ProfileMenu
                 username={username}
+                displayName={displayName}
                 online={online}
                 onLogout={onLogout}
               />

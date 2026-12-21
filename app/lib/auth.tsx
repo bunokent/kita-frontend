@@ -13,6 +13,7 @@ import type { LoginResponse, MeResponse } from "../types/api";
 interface AuthContextValue {
   username: string | null;
   displayName: string | null;
+  setDisplayName: (displayName: string | null) => void;
   ready: boolean;
   login: (username: string, password: string) => Promise<void>;
   logout: () => void;
@@ -62,6 +63,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     setToken(data.token);
     setUsername(data.username);
+    try {
+      const { data: profile } = await api.get<MeResponse>("/auth/me");
+      setDisplayName(profile.display_name ?? null);
+    } catch {
+      setDisplayName(null);
+    }
+  }, []);
+
+  const updateDisplayName = useCallback((name: string | null) => {
+    setDisplayName(name);
   }, []);
 
   const logout = useCallback(() => {
@@ -71,8 +82,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ username, displayName, ready, login, logout }),
-    [username, displayName, ready, login, logout],
+    () => ({
+      username,
+      displayName,
+      setDisplayName: updateDisplayName,
+      ready,
+      login,
+      logout,
+    }),
+    [username, displayName, updateDisplayName, ready, login, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

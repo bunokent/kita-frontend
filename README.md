@@ -28,6 +28,7 @@ KITA is an independent project for school garden coordination. It is not an offi
 - Supports harvesting-only sales entry and notes for failed plantings.
 - Provides paginated ledgers and branded, print-ready reports and exports.
 - Offers a responsive interface designed for desktop, tablet, and mobile use.
+- Shows actual internet reachability in the profile status, including when Wi-Fi is connected without internet access.
 
 ## Technology
 
@@ -103,7 +104,7 @@ The React Router production build is written to `build/`. The included Dockerfil
 | --- | --- | --- | --- |
 | `VITE_API_URL` | No | `http://localhost:5081/api` | Base URL for the KITA backend API |
 
-The committed [`.env.example`](.env.example) contains the local default. `.env` is ignored by Git.
+The committed [`.env.example`](.env.example) contains the local default. `.env` is ignored by Git. The online/offline indicator combines browser network events with a small periodic reachability check to Google's public connectivity-check endpoint; the check sends no application data.
 
 ## Repository notes
 

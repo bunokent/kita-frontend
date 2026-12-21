@@ -5,6 +5,7 @@ import { DriedLeafMark, FreshLeafMark, LeafBadge } from "./LeafMark";
 
 interface ProfileMenuProps {
   username: string;
+  displayName: string | null;
   online: boolean;
   onLogout: () => void;
 }
@@ -14,13 +15,14 @@ interface ProfileMenuProps {
  * and opens a small menu with the signed-in name, the online/offline reading,
  * and the single action that ends the session.
  */
-export function ProfileMenu({ username, online, onLogout }: ProfileMenuProps) {
+export function ProfileMenu({ username, displayName, online, onLogout }: ProfileMenuProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const logoutRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
-  const initial = username.trim().charAt(0).toUpperCase() || "K";
+  const profileName = displayName?.trim() || username;
+  const initial = profileName.trim().charAt(0).toUpperCase() || "K";
 
   useEffect(() => {
     setOpen(false);
@@ -63,7 +65,7 @@ export function ProfileMenu({ username, online, onLogout }: ProfileMenuProps) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls="profile-menu"
-        aria-label={`Account menu for ${username}, ${online ? "online" : "offline"}`}
+        aria-label={`Account menu for ${profileName}, ${online ? "online" : "offline"}`}
         data-connection={online ? "online" : "offline"}
         onClick={() => setOpen((value) => !value)}
         className={`flex min-h-10 items-center gap-2 rounded-full p-0.5 text-left transition-colors hover:bg-pechay-tint/50 sm:gap-2.5 sm:border sm:border-rule sm:bg-surface sm:py-1 sm:pl-1 sm:pr-2.5 sm:hover:border-pechay/25 sm:hover:bg-surface ${
@@ -80,7 +82,7 @@ export function ProfileMenu({ username, online, onLogout }: ProfileMenuProps) {
           />
         </span>
         <span className="hidden max-w-[8.5rem] truncate text-sm font-medium text-ink lg:block">
-          {username}
+          {profileName}
         </span>
         <ChevronDown
           size={16}
@@ -110,9 +112,13 @@ export function ProfileMenu({ username, online, onLogout }: ProfileMenuProps) {
             </span>
             <div className="min-w-0">
               <p className="truncate font-display text-[15px] font-semibold leading-tight text-ink">
-                {username}
+                {profileName}
               </p>
-              <p className="mt-0.5 truncate text-xs text-ink-soft">Signed in</p>
+              <p className="mt-0.5 truncate text-xs text-ink-soft">
+                {displayName?.trim() && displayName.trim() !== username
+                  ? `@${username}`
+                  : "Signed in"}
+              </p>
             </div>
           </div>
 
