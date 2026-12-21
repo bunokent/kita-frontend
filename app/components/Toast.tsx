@@ -34,7 +34,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-md bg-ink px-4 py-2 text-white md:bottom-6"
+          className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white shadow-[0_12px_32px_rgba(31,42,33,0.28)] md:bottom-8"
         >
           {message}
         </div>

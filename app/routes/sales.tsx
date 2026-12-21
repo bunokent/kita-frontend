@@ -13,14 +13,25 @@ import {
   useUpdateSale,
   useVegetables,
 } from "../hooks";
-import { currentMonthISO, monthLabel, peso, plainAmount, shortDate, todayISO } from "../lib/format";
+import {
+  currentMonthISO,
+  monthLabel,
+  peso,
+  plainAmount,
+  shortDate,
+  todayISO,
+} from "../lib/format";
 import { errorMessage, fieldErrors } from "../lib/api";
 import { useToast } from "../components/Toast";
+import { PageHeader } from "../components/PageHeader";
 import { Button } from "../components/ui/Button";
+import { IconButton } from "../components/ui/IconButton";
 import { Field, Input, Select } from "../components/ui/Field";
 import { Modal } from "../components/ui/Modal";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/ui/EmptyState";
+import { ErrorAlert } from "../components/ui/ErrorAlert";
+import { LoadingState } from "../components/ui/LoadingState";
 import { Pagination } from "../components/Pagination";
 import type { VegetableSale } from "../types/api";
 
@@ -75,78 +86,95 @@ export default function SalesPage() {
   useEffect(() => setPage(1), [month, selectedId]);
 
   const { data: sales, isLoading, isError } = useSales(selectedId, month);
-  const { data: allSales } = useSales(selectedId, null);
-  const { data: vegetables } = useVegetables();
-  const { data: units } = useUnits();
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<VegetableSale | null>(null);
   const [deleting, setDeleting] = useState<VegetableSale | null>(null);
   const { showToast } = useToast();
 
-  const createSale = useCreateSale();
-  const updateSale = useUpdateSale();
   const deleteSale = useDeleteSale();
 
   const total = (sales ?? []).reduce((sum, sale) => sum + sale.amount, 0);
   const pageSize = 10;
-  const pagedSales = (sales ?? []).slice((page - 1) * pageSize, page * pageSize);
-
-  const purchaserSuggestions = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const sale of allSales ?? []) {
-      counts.set(sale.purchaser, (counts.get(sale.purchaser) ?? 0) + 1);
-    }
-    const byFrequency = [...counts.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .map(([name]) => name)
-      .filter((name) => name !== "Canteen");
-    return ["Canteen", ...byFrequency];
-  }, [allSales]);
+  const pageCount = Math.max(1, Math.ceil((sales?.length ?? 0) / pageSize));
+  const safePage = Math.min(page, pageCount);
+  const pagedSales = (sales ?? []).slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize,
+  );
 
   const emptyMessage = month
     ? `No sales in ${monthLabel(month)} yet. Add the first sale.`
     : `No sales in S.Y. ${selected?.label ?? ""} yet. Add the first sale.`;
 
+  function openAdd() {
+    setEditing(null);
+    setFormOpen(true);
+  }
+
+  function openEdit(sale: VegetableSale) {
+    setEditing(sale);
+    setFormOpen(true);
+  }
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-page font-bold">Sales</h1>
-        <Button onClick={() => { setEditing(null); setFormOpen(true); }}>
-          <Plus size={18} aria-hidden="true" />
-          Add sale
-        </Button>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Sales"
+        description={`Vegetable sales for S.Y. ${selected?.label ?? "…"}. A sale can only use a vegetable whose planting is harvesting.`}
+        actions={
+          <Button onClick={openAdd}>
+            <Plus size={18} aria-hidden="true" />
+            Add sale
+          </Button>
+        }
+      />
+
+      <div className="flex flex-col gap-3 rounded-sheet border border-rule bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <label className="flex items-center gap-3 text-sm">
+          <span className="font-medium text-ink-soft">Month</span>
+          <span className="block w-52">
+            <Select
+              value={month ?? ""}
+              onChange={(event) => setMonth(event.target.value || null)}
+              className="min-h-10"
+            >
+              <option value="">All</option>
+              {months.map((value) => (
+                <option key={value} value={value}>
+                  {monthLabel(value)}
+                </option>
+              ))}
+            </Select>
+          </span>
+        </label>
+        {sales && (
+          <p className="text-sm text-ink-soft">
+            {sales.length} {sales.length === 1 ? "sale" : "sales"}
+            <span className="mx-1.5 text-rule" aria-hidden="true">
+              ·
+            </span>
+            Total{" "}
+            <span className="font-semibold tabular-nums text-pechay">
+              {peso(total)}
+            </span>
+          </p>
+        )}
       </div>
 
-      <label className="flex w-fit items-center gap-2 text-step-0">
-        <span className="text-ink-soft">Month</span>
-        <select
-          value={month ?? ""}
-          onChange={(event) => setMonth(event.target.value || null)}
-          className="min-h-10 rounded-sm border border-rule bg-surface px-2 text-body text-ink"
-        >
-          <option value="">All</option>
-          {months.map((value) => (
-            <option key={value} value={value}>
-              {monthLabel(value)}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      {isLoading && <p className="text-ink-soft">Loading…</p>}
+      {isLoading && <LoadingState label="Loading sales…" rows={5} />}
       {isError && (
-        <p role="alert" className="text-sili">
+        <ErrorAlert>
           Could not load the sales. Check your internet connection and try
           again.
-        </p>
+        </ErrorAlert>
       )}
 
       {sales && sales.length === 0 && (
         <EmptyState
           message={emptyMessage}
           action={
-            <Button onClick={() => { setEditing(null); setFormOpen(true); }}>
+            <Button onClick={openAdd}>
               <Plus size={18} aria-hidden="true" />
               Add sale
             </Button>
@@ -155,28 +183,50 @@ export default function SalesPage() {
       )}
 
       {sales && sales.length > 0 && (
-        <>
+        <section
+          aria-label="Sales ledger"
+          className="overflow-hidden rounded-sheet border border-rule bg-surface"
+        >
           {/* Desktop: the columnar pad */}
-          <div className="hidden overflow-x-auto border border-rule bg-surface sm:block">
+          <div className="hidden overflow-x-auto xl:block">
             <table className="ledger">
               <thead>
                 <tr>
-                  <th scope="col" className="w-[12%]">Date</th>
-                  <th scope="col" className="w-[18%]">Vegetable</th>
-                  <th scope="col" className="w-[16%] text-right">Quantity</th>
-                  <th scope="col" className="w-[18%] text-right">Amount (₱)</th>
-                  <th scope="col" className="w-[21%]">Purchaser</th>
-                  <th scope="col" className="w-[15%]"><span className="sr-only">Actions</span></th>
+                  <th scope="col" className="w-[12%]">
+                    Date
+                  </th>
+                  <th scope="col" className="w-[20%]">
+                    Vegetable
+                  </th>
+                  <th scope="col" className="w-[14%] text-right">
+                    Quantity
+                  </th>
+                  <th scope="col" className="w-[16%] text-right">
+                    Amount (₱)
+                  </th>
+                  <th scope="col" className="w-[21%]">
+                    Purchaser
+                  </th>
+                  <th scope="col" className="w-[17%]">
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {pagedSales.map((sale) => (
-                  <tr key={sale.id} className="group">
-                    <td className="whitespace-nowrap">{shortDate(sale.sale_date)}</td>
+                  <tr key={sale.id}>
+                    <td className="whitespace-nowrap text-ink-soft">
+                      {shortDate(sale.sale_date)}
+                    </td>
                     <td>
-                      {sale.vegetable_name}
+                      <p className="font-medium text-ink">
+                        {sale.vegetable_name}
+                      </p>
                       {sale.warnings?.map((warning) => (
-                        <p key={warning} className="text-step-0 text-ink-soft">
+                        <p
+                          key={warning}
+                          className="mt-0.5 text-xs leading-snug text-ink-soft"
+                        >
                           {warning}
                         </p>
                       ))}
@@ -184,35 +234,38 @@ export default function SalesPage() {
                     <td className="num whitespace-nowrap">
                       {sale.quantity} {sale.unit_abbreviation}
                     </td>
-                    <td className="num whitespace-nowrap">{plainAmount(sale.amount)}</td>
+                    <td className="num whitespace-nowrap font-medium text-pechay">
+                      {plainAmount(sale.amount)}
+                    </td>
                     <td className="truncate">{sale.purchaser}</td>
-                    <td className="whitespace-nowrap text-right">
-                      <button
-                        type="button"
-                        onClick={() => { setEditing(sale); setFormOpen(true); }}
-                        className="inline-flex min-h-10 min-w-10 items-center justify-center text-ink-soft hover:text-ink"
-                      >
-                        <Pencil size={16} aria-hidden="true" />
-                        <span className="sr-only">Edit sale</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeleting(sale)}
-                        className="inline-flex min-h-10 min-w-10 items-center justify-center text-ink-soft hover:text-sili"
-                      >
-                        <Trash2 size={16} aria-hidden="true" />
-                        <span className="sr-only">Delete sale</span>
-                      </button>
+                    <td className="whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-1">
+                        <IconButton
+                          label="Edit sale"
+                          onClick={() => openEdit(sale)}
+                        >
+                          <Pencil size={17} aria-hidden="true" />
+                        </IconButton>
+                        <IconButton
+                          label="Delete sale"
+                          tone="danger"
+                          onClick={() => setDeleting(sale)}
+                        >
+                          <Trash2 size={17} aria-hidden="true" />
+                        </IconButton>
+                      </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
                 <tr className="totals">
-                  <td className="font-semibold">Total</td>
+                  <td>Total</td>
                   <td />
                   <td />
-                  <td className="num whitespace-nowrap font-semibold">{peso(total)}</td>
+                  <td className="num whitespace-nowrap text-pechay">
+                    {peso(total)}
+                  </td>
                   <td />
                   <td />
                 </tr>
@@ -220,62 +273,69 @@ export default function SalesPage() {
             </table>
           </div>
 
-          {/* Phones: each row becomes a two-line block */}
-          <ul className="sm:hidden">
+          {/* Phones and tablets: each row becomes a compact ledger line */}
+          <ul className="divide-y divide-rule xl:hidden">
             {pagedSales.map((sale) => (
-              <li key={sale.id} className="border-b border-rule py-3">
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="font-medium">
-                    {sale.vegetable_name}
-                    <span className="text-ink-soft">
-                      {" "}
-                      · {sale.quantity} {sale.unit_abbreviation}
-                    </span>
-                  </p>
-                  <p className="num whitespace-nowrap">{plainAmount(sale.amount)}</p>
+              <li key={sale.id} className="px-4 py-3.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium leading-snug text-ink">
+                      {sale.vegetable_name}
+                      <span className="font-normal text-ink-soft">
+                        {" "}
+                        · {sale.quantity} {sale.unit_abbreviation}
+                      </span>
+                    </p>
+                    <p className="mt-1 text-sm text-ink-soft">
+                      {shortDate(sale.sale_date)} · {sale.purchaser}
+                    </p>
+                    {sale.warnings?.map((warning) => (
+                      <p
+                        key={warning}
+                        className="mt-1 text-xs leading-relaxed text-ink-soft"
+                      >
+                        {warning}
+                      </p>
+                    ))}
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-0.5">
+                    <p className="num whitespace-nowrap font-semibold text-pechay">
+                      {plainAmount(sale.amount)}
+                    </p>
+                    <div className="-mr-2 flex items-center">
+                      <IconButton
+                        label="Edit sale"
+                        onClick={() => openEdit(sale)}
+                      >
+                        <Pencil size={17} aria-hidden="true" />
+                      </IconButton>
+                      <IconButton
+                        label="Delete sale"
+                        tone="danger"
+                        onClick={() => setDeleting(sale)}
+                      >
+                        <Trash2 size={17} aria-hidden="true" />
+                      </IconButton>
+                    </div>
+                  </div>
                 </div>
-                <div className="mt-0.5 flex items-baseline justify-between gap-3 text-step-0 text-ink-soft">
-                  <p>
-                    {shortDate(sale.sale_date)} · {sale.purchaser}
-                  </p>
-                  <p className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => { setEditing(sale); setFormOpen(true); }}
-                      className="inline-flex min-h-10 min-w-10 items-center justify-center"
-                    >
-                      <Pencil size={16} aria-hidden="true" />
-                      <span className="sr-only">Edit sale</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleting(sale)}
-                      className="inline-flex min-h-10 min-w-10 items-center justify-center"
-                    >
-                      <Trash2 size={16} aria-hidden="true" />
-                      <span className="sr-only">Delete sale</span>
-                    </button>
-                  </p>
-                </div>
-                {sale.warnings?.map((warning) => (
-                  <p key={warning} className="mt-1 text-step-0 text-ink-soft">
-                    {warning}
-                  </p>
-                ))}
               </li>
             ))}
-            <li className="flex items-baseline justify-between gap-3 pt-3 font-semibold">
-              <p>Total</p>
-              <p className="num">{peso(total)}</p>
+            <li className="flex items-center justify-between gap-3 bg-paper/60 px-4 py-3.5 font-semibold">
+              <span>Total</span>
+              <span className="num whitespace-nowrap text-pechay">
+                {peso(total)}
+              </span>
             </li>
           </ul>
+
           <Pagination
-            page={page}
+            page={safePage}
             pageSize={pageSize}
             total={sales?.length ?? 0}
             onPageChange={setPage}
           />
-        </>
+        </section>
       )}
 
       {formOpen && selectedId !== null && (
@@ -283,7 +343,10 @@ export default function SalesPage() {
           key={editing?.id ?? "new"}
           sale={editing}
           schoolYearId={selectedId}
-          onClose={() => { setFormOpen(false); setEditing(null); }}
+          onClose={() => {
+            setFormOpen(false);
+            setEditing(null);
+          }}
           onSaved={(message) => {
             showToast(message);
             setFormOpen(false);
@@ -343,6 +406,8 @@ function SaleFormModal({
     handleSubmit,
     reset,
     watch,
+    getValues,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<SaleForm>({
     resolver: zodResolver(saleSchema),
@@ -366,6 +431,14 @@ function SaleFormModal({
           purchaser: "",
         },
   });
+
+  // Units arrive asynchronously. Once kg is known, make it the form's real
+  // value too — not just the option the browser happens to display first.
+  useEffect(() => {
+    if (!sale && kgUnit && !getValues("unit_id")) {
+      setValue("unit_id", String(kgUnit.id));
+    }
+  }, [sale, kgUnit, getValues, setValue]);
 
   const harvestingVegetableIds = new Set(
     (harvestingPlantings ?? []).map((planting) => planting.vegetable_id),
@@ -440,7 +513,10 @@ function SaleFormModal({
     } catch (err) {
       setApiFieldErrors(fieldErrors(err));
       setFormError(
-        errorMessage(err, "Could not save the sale. Check your internet connection and try again."),
+        errorMessage(
+          err,
+          "Could not save the sale. Check your internet connection and try again.",
+        ),
       );
     }
   }
@@ -451,7 +527,11 @@ function SaleFormModal({
   return (
     <Modal title={sale ? "Edit sale" : "Add sale"} onClose={onClose}>
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <Field label="Date" htmlFor="sale_date" error={errors.sale_date?.message ?? apiFieldErrors.sale_date}>
+        <Field
+          label="Date"
+          htmlFor="sale_date"
+          error={errors.sale_date?.message ?? apiFieldErrors.sale_date}
+        >
           <Input id="sale_date" type="date" {...register("sale_date")} />
         </Field>
 
@@ -469,17 +549,33 @@ function SaleFormModal({
             ))}
           </Select>
           {harvestingVegetables.length === 0 && (
-            <p className="text-step-0 text-ink-soft">
-              No plantings are currently harvesting. Move a planting to Harvesting first.
+            <p className="text-xs leading-relaxed text-ink-soft">
+              No plantings are currently harvesting. Move a planting to
+              Harvesting first.
             </p>
           )}
         </Field>
 
         <div className="grid grid-cols-2 gap-4">
-          <Field label="Quantity" htmlFor="quantity" error={errors.quantity?.message ?? apiFieldErrors.quantity}>
-            <Input id="quantity" type="number" step="0.25" min="0" inputMode="decimal" {...register("quantity")} />
+          <Field
+            label="Quantity"
+            htmlFor="quantity"
+            error={errors.quantity?.message ?? apiFieldErrors.quantity}
+          >
+            <Input
+              id="quantity"
+              type="number"
+              step="0.25"
+              min="0"
+              inputMode="decimal"
+              {...register("quantity")}
+            />
           </Field>
-          <Field label="Unit" htmlFor="unit_id" error={errors.unit_id?.message ?? apiFieldErrors.unit_id}>
+          <Field
+            label="Unit"
+            htmlFor="unit_id"
+            error={errors.unit_id?.message ?? apiFieldErrors.unit_id}
+          >
             <Select id="unit_id" {...register("unit_id")}>
               {(units ?? []).map((unit) => (
                 <option key={unit.id} value={String(unit.id)}>
@@ -496,10 +592,21 @@ function SaleFormModal({
           error={errors.amount?.message ?? apiFieldErrors.amount}
           hint={unitPrice ?? undefined}
         >
-          <Input id="amount" type="number" step="0.01" min="0" inputMode="decimal" {...register("amount")} />
+          <Input
+            id="amount"
+            type="number"
+            step="0.01"
+            min="0"
+            inputMode="decimal"
+            {...register("amount")}
+          />
         </Field>
 
-        <Field label="Purchaser" htmlFor="purchaser" error={errors.purchaser?.message ?? apiFieldErrors.purchaser}>
+        <Field
+          label="Purchaser"
+          htmlFor="purchaser"
+          error={errors.purchaser?.message ?? apiFieldErrors.purchaser}
+        >
           <Input
             id="purchaser"
             list="purchaser-suggestions"
@@ -512,15 +619,15 @@ function SaleFormModal({
           </datalist>
         </Field>
 
-        {formError && (
-          <p role="alert" className="text-step-0 text-sili">
-            {formError}
-          </p>
-        )}
+        {formError && <ErrorAlert>{formError}</ErrorAlert>}
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           {!sale && (
-            <Button variant="outline" onClick={submitAndAnother} disabled={isSubmitting}>
+            <Button
+              variant="outline"
+              onClick={submitAndAnother}
+              disabled={isSubmitting}
+            >
               Save and add another
             </Button>
           )}

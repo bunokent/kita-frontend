@@ -1,4 +1,5 @@
 import { Badge } from "./ui/Badge";
+import type { BadgeTone } from "./ui/Badge";
 import { StageIcon } from "./StakeIcons";
 import { daysSince, shortDate, todayISO } from "../lib/format";
 import type { Planting, PlantingStatus } from "../types/api";
@@ -9,6 +10,14 @@ export const STATUS_LABELS: Record<PlantingStatus, string> = {
   harvesting: "Harvesting",
   finished: "Finished",
   failed: "Failed",
+};
+
+export const STATUS_TONES: Record<PlantingStatus, BadgeTone> = {
+  planted: "neutral",
+  growing: "pechay",
+  harvesting: "kalabasa",
+  finished: "talong",
+  failed: "sili",
 };
 
 export const STATUS_ORDER: PlantingStatus[] = [

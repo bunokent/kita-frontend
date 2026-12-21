@@ -1,5 +1,12 @@
-import { useState } from "react";
-import { FileSpreadsheet, FileText as WordFile, Printer } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import {
+  ArrowLeftRight,
+  ChevronDown,
+  FileSpreadsheet,
+  FileText as WordFile,
+  Printer,
+} from "lucide-react";
 import { downloadExcel, downloadWord } from "../lib/report-export";
 import { useSchoolYear } from "../lib/school-year";
 import {
@@ -10,9 +17,18 @@ import {
 } from "../hooks";
 import { longDate, peso, plainAmount, shortDate } from "../lib/format";
 import { PrintHeader } from "../components/PrintHeader";
+import { PageHeader } from "../components/PageHeader";
 import { Button } from "../components/ui/Button";
-import { STATUS_LABELS } from "../components/Stake";
+import { Badge } from "../components/ui/Badge";
+import { EmptyState } from "../components/ui/EmptyState";
+import { ErrorAlert } from "../components/ui/ErrorAlert";
+import { LoadingState } from "../components/ui/LoadingState";
 import { Pagination } from "../components/Pagination";
+import {
+  STATUS_LABELS,
+  STATUS_ORDER,
+  STATUS_TONES,
+} from "../components/Stake";
 import type { Person } from "../types/api";
 
 const TABS = [
@@ -28,6 +44,32 @@ export default function ReportsPage() {
   const { selected, selectedId } = useSchoolYear();
   const [tab, setTab] = useState<TabId>("summary");
   const [exportOpen, setExportOpen] = useState(false);
+  const exportRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!exportOpen) {
+      return;
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setExportOpen(false);
+      }
+    }
+    function onPointerDown(event: PointerEvent) {
+      if (
+        exportRef.current &&
+        !exportRef.current.contains(event.target as Node)
+      ) {
+        setExportOpen(false);
+      }
+    }
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [exportOpen]);
 
   async function exportCurrent(format: "excel" | "word") {
     setExportOpen(false);
@@ -79,40 +121,104 @@ export default function ReportsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-page font-bold">Reports</h1>
-        <div className="no-print relative flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => window.print()}>
-            <Printer size={18} aria-hidden="true" />
-            Print
-          </Button>
-          <Button variant="outline" onClick={() => setExportOpen(!exportOpen)} aria-expanded={exportOpen}>
-            <FileSpreadsheet size={18} aria-hidden="true" />
-            Download
-          </Button>
-          {exportOpen && (
-            <div className="absolute right-0 top-12 z-30 w-48 border border-rule bg-surface p-1 shadow-[0_12px_30px_rgba(43,33,24,0.12)]">
-              <button type="button" onClick={() => exportCurrent("excel")} className="flex min-h-11 w-full items-center gap-2 px-3 text-left hover:bg-pechay-tint">
-                <FileSpreadsheet size={17} aria-hidden="true" /> Excel workbook
-              </button>
-              <button type="button" onClick={() => exportCurrent("word")} className="flex min-h-11 w-full items-center gap-2 px-3 text-left hover:bg-pechay-tint">
-                <WordFile size={17} aria-hidden="true" /> Word document
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        className="no-print"
+        title="Reports"
+        description="Formal school-garden forms for the selected year — print them for signatures or download Excel and Word copies."
+        actions={
+          <div className="no-print flex flex-wrap items-center gap-2">
+            <Button variant="outline" onClick={() => window.print()}>
+              <Printer size={18} aria-hidden="true" />
+              Print
+            </Button>
+            <div ref={exportRef} className="relative">
+              <Button
+                onClick={() => setExportOpen((open) => !open)}
+                aria-expanded={exportOpen}
+                aria-haspopup="menu"
+              >
+                <FileSpreadsheet size={18} aria-hidden="true" />
+                Download
+                <ChevronDown
+                  size={16}
+                  aria-hidden="true"
+                  className={`transition-transform ${exportOpen ? "rotate-180" : ""}`}
+                />
+              </Button>
 
-      <div role="tablist" aria-label="Reports" className="flex flex-wrap gap-1">
+              {exportOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-20"
+                    onClick={() => setExportOpen(false)}
+                    aria-hidden="true"
+                  />
+                  <div
+                    role="menu"
+                    aria-label="Download report"
+                    className="absolute right-0 top-[calc(100%+0.5rem)] z-30 w-60 rounded-control border border-rule bg-surface p-1.5 shadow-[0_18px_44px_rgba(31,42,33,0.18)]"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => exportCurrent("excel")}
+                      className="flex min-h-12 w-full items-center gap-3 rounded-sm px-3 py-2 text-left transition-colors hover:bg-pechay-tint focus-visible:bg-pechay-tint"
+                    >
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-pechay-tint text-pechay">
+                        <FileSpreadsheet size={18} aria-hidden="true" />
+                      </span>
+                      <span>
+                        <span className="block text-sm font-semibold leading-tight text-ink">
+                          Excel workbook
+                        </span>
+                        <span className="mt-0.5 block text-xs leading-tight text-ink-soft">
+                          .xlsx spreadsheet
+                        </span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => exportCurrent("word")}
+                      className="flex min-h-12 w-full items-center gap-3 rounded-sm px-3 py-2 text-left transition-colors hover:bg-pechay-tint focus-visible:bg-pechay-tint"
+                    >
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-pechay-tint text-pechay">
+                        <WordFile size={18} aria-hidden="true" />
+                      </span>
+                      <span>
+                        <span className="block text-sm font-semibold leading-tight text-ink">
+                          Word document
+                        </span>
+                        <span className="mt-0.5 block text-xs leading-tight text-ink-soft">
+                          .doc document
+                        </span>
+                      </span>
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        }
+      />
+
+      <div
+        role="tablist"
+        aria-label="Reports"
+        className="no-print grid grid-cols-2 gap-1 rounded-control border border-rule bg-surface p-1 sm:inline-flex sm:w-fit sm:self-start"
+      >
         {TABS.map((item) => (
           <button
             key={item.id}
             type="button"
             role="tab"
             aria-selected={tab === item.id}
-            onClick={() => setTab(item.id)}
-            className={`min-h-11 rounded-md px-4 font-medium transition-colors ${
+            onClick={() => {
+              setTab(item.id);
+              setExportOpen(false);
+            }}
+            className={`min-h-10 rounded-sm px-3.5 text-sm font-medium transition-colors ${
               tab === item.id
                 ? "bg-pechay text-white"
                 : "text-ink-soft hover:bg-pechay-tint hover:text-ink"
@@ -124,15 +230,27 @@ export default function ReportsPage() {
       </div>
 
       {selectedId === null ? (
-        <p className="text-ink-soft">Loading…</p>
+        <ReportLoading />
       ) : tab === "summary" ? (
-        <SummaryReport schoolYearId={selectedId} schoolYear={selected?.label ?? ""} />
+        <SummaryReport
+          schoolYearId={selectedId}
+          schoolYear={selected?.label ?? ""}
+        />
       ) : tab === "monthly" ? (
-        <MonthlyIncomeReport schoolYearId={selectedId} schoolYear={selected?.label ?? ""} />
+        <MonthlyIncomeReport
+          schoolYearId={selectedId}
+          schoolYear={selected?.label ?? ""}
+        />
       ) : tab === "vegetable" ? (
-        <SalesByVegetableReport schoolYearId={selectedId} schoolYear={selected?.label ?? ""} />
+        <SalesByVegetableReport
+          schoolYearId={selectedId}
+          schoolYear={selected?.label ?? ""}
+        />
       ) : (
-        <PlantingStatusReport schoolYearId={selectedId} schoolYear={selected?.label ?? ""} />
+        <PlantingStatusReport
+          schoolYearId={selectedId}
+          schoolYear={selected?.label ?? ""}
+        />
       )}
     </div>
   );
@@ -143,12 +261,42 @@ interface ReportProps {
   schoolYear: string;
 }
 
+function ReportLoading() {
+  return <LoadingState label="Loading report…" rows={6} />;
+}
+
 function ReportError() {
   return (
-    <p role="alert" className="text-sili">
+    <ErrorAlert>
       Could not load the report. Check your internet connection and try again.
+    </ErrorAlert>
+  );
+}
+
+/** Phones and narrow windows scroll the formal table sideways; say so. */
+function ScrollHint() {
+  return (
+    <p className="no-print mb-2 flex items-center gap-1.5 text-xs text-ink-soft xl:hidden">
+      <ArrowLeftRight size={14} aria-hidden="true" className="shrink-0" />
+      Scroll sideways to see every column.
     </p>
   );
+}
+
+/** The paper sheet that holds each formal report, on screen and on paper. */
+function ReportSheet({ children }: { children: ReactNode }) {
+  return (
+    <section
+      role="tabpanel"
+      className="print-plain rounded-sheet border border-rule bg-surface px-4 py-6 sm:px-8 sm:py-8 lg:px-12 lg:py-10"
+    >
+      <div className="mx-auto max-w-[860px]">{children}</div>
+    </section>
+  );
+}
+
+function rowClass(index: number, start: number, pageSize: number) {
+  return index >= start && index < start + pageSize ? undefined : "off-page";
 }
 
 // --- Summary: the Excel layout ---
@@ -158,63 +306,92 @@ function SummaryReport({ schoolYearId, schoolYear }: ReportProps) {
   const [page, setPage] = useState(1);
   const pageSize = 10;
 
-  if (isLoading) return <p className="text-ink-soft">Loading…</p>;
+  if (isLoading) return <ReportLoading />;
   if (isError || !report) return <ReportError />;
 
+  const pageCount = Math.max(1, Math.ceil(report.rows.length / pageSize));
+  const safePage = Math.min(page, pageCount);
+  const start = (safePage - 1) * pageSize;
+
   return (
-    <section role="tabpanel" className="border border-rule bg-surface p-4 md:p-8">
+    <ReportSheet>
       <PrintHeader
         title="SUMMARY OF INCOME & EXPENSES IN GPP"
         schoolYear={schoolYear}
       />
 
-      <table className="ledger">
-        <thead>
-          <tr>
-            <th scope="col">Date</th>
-            <th scope="col">Particulars</th>
-            <th scope="col" className="text-right">Income</th>
-            <th scope="col" className="text-right">Expenses</th>
-          </tr>
-        </thead>
-        <tbody>
-          {report.rows.slice((page - 1) * pageSize, page * pageSize).map((row, index) => (
-            <tr key={index}>
-              <td className="whitespace-nowrap">
-                {row.date ? shortDate(row.date) : ""}
+      <ScrollHint />
+      <div className="overflow-x-auto print:overflow-visible">
+        <table className="ledger min-w-[560px]">
+          <thead>
+            <tr>
+              <th scope="col" className="w-[15%]">
+                Date
+              </th>
+              <th scope="col" className="w-[43%]">
+                Particulars
+              </th>
+              <th scope="col" className="w-[21%] text-right">
+                Income
+              </th>
+              <th scope="col" className="w-[21%] text-right">
+                Expenses
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {report.rows.map((row, index) => (
+              <tr
+                key={index}
+                className={rowClass(index, start, pageSize)}
+              >
+                <td className="whitespace-nowrap text-ink-soft">
+                  {row.date ? shortDate(row.date) : ""}
+                </td>
+                <td className="font-medium text-ink">{row.particulars}</td>
+                <td className="num whitespace-nowrap text-pechay">
+                  {row.income !== null && row.income !== undefined
+                    ? plainAmount(row.income)
+                    : ""}
+                </td>
+                <td className="num whitespace-nowrap text-sili">
+                  {row.expense !== null && row.expense !== undefined
+                    ? `−${plainAmount(row.expense)}`
+                    : ""}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="totals">
+              <td colSpan={2}>Total</td>
+              <td className="num whitespace-nowrap text-pechay">
+                {peso(report.total_income)}
               </td>
-              <td>{row.particulars}</td>
-              <td className="num text-pechay">
-                {row.income !== null && row.income !== undefined
-                  ? plainAmount(row.income)
-                  : ""}
-              </td>
-              <td className="num text-sili">
-                {row.expense !== null && row.expense !== undefined
-                  ? `−${plainAmount(row.expense)}`
-                  : ""}
+              <td className="num whitespace-nowrap text-sili">
+                −{peso(report.total_expense)}
               </td>
             </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr className="totals">
-            <td colSpan={2}>Total</td>
-            <td className="num text-pechay">{peso(report.total_income)}</td>
-            <td className="num text-sili">−{peso(report.total_expense)}</td>
-          </tr>
-          <tr>
-            <td colSpan={2} className="font-semibold">
-              CASH IN BANK
-            </td>
-            <td colSpan={2} className="num font-display text-title font-bold text-talong">
-              {peso(report.cash_balance)}
-            </td>
-          </tr>
-        </tfoot>
-      </table>
+            <tr>
+              <td
+                colSpan={2}
+                className="border-t border-rule font-semibold text-ink"
+              >
+                CASH IN BANK
+              </td>
+              <td
+                colSpan={2}
+                className="num whitespace-nowrap border-t border-rule font-display text-title font-bold text-talong"
+              >
+                {peso(report.cash_balance)}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
       <Pagination
-        page={page}
+        page={safePage}
         pageSize={pageSize}
         total={report.rows.length}
         onPageChange={setPage}
@@ -224,7 +401,7 @@ function SummaryReport({ schoolYearId, schoolYear }: ReportProps) {
         preparedBy={report.prepared_by}
         approvedBy={report.approved_by}
       />
-    </section>
+    </ReportSheet>
   );
 }
 
@@ -238,18 +415,20 @@ function SignatureBlock({
   return (
     <div className="mt-12 grid grid-cols-1 gap-10 sm:grid-cols-2">
       <div>
-        <div className="mb-1 border-t border-ink" aria-hidden="true" />
-        <p className="font-medium">{preparedBy.name}</p>
-        <p className="text-step-0 text-ink-soft">{preparedBy.title}</p>
-        <p className="mt-1 text-step-0 text-ink-soft">Prepared by</p>
+        <div className="mb-2 border-t border-ink" aria-hidden="true" />
+        <p className="font-semibold text-ink">{preparedBy.name}</p>
+        <p className="text-sm text-ink-soft">{preparedBy.title}</p>
+        <p className="mt-2 text-xs font-medium text-ink-soft">Prepared by</p>
       </div>
       <div className="flex flex-col gap-8">
         {approvedBy.map((person, index) => (
           <div key={index}>
-            <div className="mb-1 border-t border-ink" aria-hidden="true" />
-            <p className="font-medium">{person.name}</p>
-            <p className="text-step-0 text-ink-soft">{person.title}</p>
-            <p className="mt-1 text-step-0 text-ink-soft">Approved by</p>
+            <div className="mb-2 border-t border-ink" aria-hidden="true" />
+            <p className="font-semibold text-ink">{person.name}</p>
+            <p className="text-sm text-ink-soft">{person.title}</p>
+            <p className="mt-2 text-xs font-medium text-ink-soft">
+              Approved by
+            </p>
           </div>
         ))}
       </div>
@@ -264,47 +443,70 @@ function MonthlyIncomeReport({ schoolYearId, schoolYear }: ReportProps) {
   const [page, setPage] = useState(1);
   const pageSize = 10;
 
-  if (isLoading) return <p className="text-ink-soft">Loading…</p>;
+  if (isLoading) return <ReportLoading />;
   if (isError || !report) return <ReportError />;
 
+  const pageCount = Math.max(1, Math.ceil(report.months.length / pageSize));
+  const safePage = Math.min(page, pageCount);
+  const start = (safePage - 1) * pageSize;
+
   return (
-    <section role="tabpanel" className="border border-rule bg-surface p-4 md:p-8">
+    <ReportSheet>
       <PrintHeader title="GPP INCOME" schoolYear={schoolYear} />
 
-      <table className="ledger">
-        <thead>
-          <tr>
-            <th scope="col">Month</th>
-            <th scope="col" className="text-right">Income</th>
-            <th scope="col">Signature</th>
-          </tr>
-        </thead>
-        <tbody>
-          {report.months.slice((page - 1) * pageSize, page * pageSize).map((month) => (
-            <tr key={month.month}>
-              <td>{month.label}</td>
-              <td className="num text-pechay">{plainAmount(month.total)}</td>
-              <td className="min-w-32" />
+      <ScrollHint />
+      <div className="overflow-x-auto print:overflow-visible">
+        <table className="ledger min-w-[520px]">
+          <thead>
+            <tr>
+              <th scope="col" className="w-[40%]">
+                Month
+              </th>
+              <th scope="col" className="w-[30%] text-right">
+                Income
+              </th>
+              <th scope="col" className="w-[30%]">
+                Signature
+              </th>
             </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr className="totals">
-            <td>Total</td>
-            <td className="num text-pechay">{peso(report.total)}</td>
-            <td />
-          </tr>
-        </tfoot>
-      </table>
+          </thead>
+          <tbody>
+            {report.months.map((month, index) => (
+              <tr
+                key={month.month}
+                className={rowClass(index, start, pageSize)}
+              >
+                <td className="font-medium text-ink">{month.label}</td>
+                <td className="num whitespace-nowrap text-pechay">
+                  {plainAmount(month.total)}
+                </td>
+                <td />
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="totals">
+              <td>Total</td>
+              <td className="num whitespace-nowrap text-pechay">
+                {peso(report.total)}
+              </td>
+              <td />
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
       <Pagination
-        page={page}
+        page={safePage}
         pageSize={pageSize}
         total={report.months.length}
         onPageChange={setPage}
       />
 
-      <p className="mt-6 text-step-0">{report.note}</p>
-    </section>
+      <p className="mt-6 border-t border-rule pt-4 text-sm leading-relaxed text-ink-soft">
+        {report.note}
+      </p>
+    </ReportSheet>
   );
 }
 
@@ -315,132 +517,201 @@ function SalesByVegetableReport({ schoolYearId, schoolYear }: ReportProps) {
   const [page, setPage] = useState(1);
   const pageSize = 10;
 
-  if (isLoading) return <p className="text-ink-soft">Loading…</p>;
+  if (isLoading) return <ReportLoading />;
   if (isError || !report) return <ReportError />;
 
   if (report.items.length === 0) {
     return (
-      <section role="tabpanel" className="border border-rule bg-surface p-4 md:p-8">
+      <ReportSheet>
         <PrintHeader title="SALES PER VEGETABLE" schoolYear={schoolYear} />
-        <p className="text-ink-soft">No sales yet for this school year.</p>
-      </section>
+        <EmptyState message="No sales recorded for this school year yet." />
+      </ReportSheet>
     );
   }
 
+  const pageCount = Math.max(1, Math.ceil(report.items.length / pageSize));
+  const safePage = Math.min(page, pageCount);
+  const start = (safePage - 1) * pageSize;
+  const totalAmount = report.items.reduce(
+    (sum, item) => sum + item.total_amount,
+    0,
+  );
+
   return (
-    <section role="tabpanel" className="border border-rule bg-surface p-4 md:p-8">
+    <ReportSheet>
       <PrintHeader title="SALES PER VEGETABLE" schoolYear={schoolYear} />
 
-      <table className="ledger">
-        <thead>
-          <tr>
-            <th scope="col">Vegetable</th>
-            <th scope="col">Unit</th>
-            <th scope="col" className="text-right">Sales</th>
-            <th scope="col" className="text-right">Total quantity</th>
-            <th scope="col" className="text-right">Total amount (₱)</th>
-          </tr>
-        </thead>
-        <tbody>
-          {report.items.slice((page - 1) * pageSize, page * pageSize).map((item, index) => (
-            <tr key={index}>
-              <td>{item.vegetable_name}</td>
-              <td>{item.unit_abbreviation}</td>
-              <td className="num">{item.sales_count}</td>
-              <td className="num">
-                {plainAmount(item.total_quantity)} {item.unit_abbreviation}
-              </td>
-              <td className="num text-pechay">{plainAmount(item.total_amount)}</td>
+      <ScrollHint />
+      <div className="overflow-x-auto print:overflow-visible">
+        <table className="ledger min-w-[620px]">
+          <thead>
+            <tr>
+              <th scope="col" className="w-[24%]">
+                Vegetable
+              </th>
+              <th scope="col" className="w-[12%]">
+                Unit
+              </th>
+              <th scope="col" className="w-[14%] text-right">
+                Sales
+              </th>
+              <th scope="col" className="w-[24%] text-right">
+                Total quantity
+              </th>
+              <th scope="col" className="w-[26%] text-right">
+                Total amount (₱)
+              </th>
             </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr className="totals">
-            <td colSpan={4}>Total</td>
-            <td className="num text-pechay">
-              {peso(report.items.reduce((sum, item) => sum + item.total_amount, 0))}
-            </td>
-          </tr>
-        </tfoot>
-      </table>
+          </thead>
+          <tbody>
+            {report.items.map((item, index) => (
+              <tr
+                key={index}
+                className={rowClass(index, start, pageSize)}
+              >
+                <td className="font-medium text-ink">
+                  {item.vegetable_name}
+                </td>
+                <td>{item.unit_abbreviation}</td>
+                <td className="num">{item.sales_count}</td>
+                <td className="num">
+                  {plainAmount(item.total_quantity)}{" "}
+                  {item.unit_abbreviation}
+                </td>
+                <td className="num font-medium text-pechay">
+                  {plainAmount(item.total_amount)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="totals">
+              <td colSpan={4}>Total</td>
+              <td className="num whitespace-nowrap text-pechay">
+                {peso(totalAmount)}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
       <Pagination
-        page={page}
+        page={safePage}
         pageSize={pageSize}
         total={report.items.length}
         onPageChange={setPage}
       />
-    </section>
+    </ReportSheet>
   );
 }
 
 // --- Planting status ---
 
 function PlantingStatusReport({ schoolYearId, schoolYear }: ReportProps) {
-  const { data: report, isLoading, isError } = usePlantingStatus(schoolYearId, true);
+  const { data: report, isLoading, isError } = usePlantingStatus(
+    schoolYearId,
+    true,
+  );
   const [page, setPage] = useState(1);
   const pageSize = 10;
 
-  if (isLoading) return <p className="text-ink-soft">Loading…</p>;
+  if (isLoading) return <ReportLoading />;
   if (isError || !report) return <ReportError />;
 
+  const pageCount = Math.max(1, Math.ceil(report.items.length / pageSize));
+  const safePage = Math.min(page, pageCount);
+  const start = (safePage - 1) * pageSize;
+
   return (
-    <section role="tabpanel" className="border border-rule bg-surface p-4 md:p-8">
+    <ReportSheet>
       <PrintHeader title="PLANTING STATUS" schoolYear={schoolYear} />
 
-      <ul className="mb-6 flex flex-wrap gap-x-6 gap-y-1">
-        {(
-          [
-            ["planted", report.counts.planted],
-            ["growing", report.counts.growing],
-            ["harvesting", report.counts.harvesting],
-            ["finished", report.counts.finished],
-            ["failed", report.counts.failed],
-          ] as const
-        ).map(([status, count]) => (
+      <ul
+        aria-label="Planting status counts"
+        className="mb-6 flex flex-wrap gap-2"
+      >
+        {STATUS_ORDER.map((status) => (
           <li key={status}>
-            {STATUS_LABELS[status]}: <span className="num font-medium">{count}</span>
+            <Badge
+              tone={STATUS_TONES[status]}
+              className="gap-1.5 px-3 py-1.5"
+            >
+              {STATUS_LABELS[status]}
+              <span className="font-bold tabular-nums">
+                {report.counts[status]}
+              </span>
+            </Badge>
           </li>
         ))}
       </ul>
 
       {report.items.length === 0 ? (
-        <p className="text-ink-soft">No plantings yet for this school year.</p>
+        <EmptyState message="No plantings recorded for this school year yet." />
       ) : (
-        <table className="ledger">
-          <thead>
-            <tr>
-              <th scope="col">Vegetable</th>
-              <th scope="col">Location</th>
-              <th scope="col">Planted on</th>
-              <th scope="col">Expected harvest</th>
-              <th scope="col">Status</th>
-              <th scope="col" className="text-right">Day</th>
-            </tr>
-          </thead>
-          <tbody>
-            {report.items.slice((page - 1) * pageSize, page * pageSize).map((item) => (
-              <tr key={item.id}>
-                <td>{item.vegetable_name}</td>
-                <td>{item.location ?? ""}</td>
-                <td className="whitespace-nowrap">{longDate(item.planted_on)}</td>
-                <td className="whitespace-nowrap">
-                  {item.expected_harvest_on ? longDate(item.expected_harvest_on) : ""}
-                </td>
-                <td>{STATUS_LABELS[item.status]}</td>
-                <td className="num">{item.days_since_planted}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <>
+          <ScrollHint />
+      <div className="overflow-x-auto print:overflow-visible">
+            <table className="ledger min-w-[720px]">
+              <thead>
+                <tr>
+                  <th scope="col" className="w-[22%]">
+                    Vegetable
+                  </th>
+                  <th scope="col" className="w-[14%]">
+                    Location
+                  </th>
+                  <th scope="col" className="w-[16%]">
+                    Planted on
+                  </th>
+                  <th scope="col" className="w-[17%]">
+                    Expected harvest
+                  </th>
+                  <th scope="col" className="w-[19%]">
+                    Status
+                  </th>
+                  <th scope="col" className="w-[12%] text-right">
+                    Day
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.items.map((item, index) => (
+                  <tr
+                    key={item.id}
+                    className={rowClass(index, start, pageSize)}
+                  >
+                    <td className="font-medium text-ink">
+                      {item.vegetable_name}
+                    </td>
+                    <td>{item.location ?? ""}</td>
+                    <td className="whitespace-nowrap">
+                      {longDate(item.planted_on)}
+                    </td>
+                    <td className="whitespace-nowrap">
+                      {item.expected_harvest_on
+                        ? longDate(item.expected_harvest_on)
+                        : ""}
+                    </td>
+                    <td>
+                      <Badge tone={STATUS_TONES[item.status]}>
+                        {STATUS_LABELS[item.status]}
+                      </Badge>
+                    </td>
+                    <td className="num">{item.days_since_planted}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <Pagination
+            page={safePage}
+            pageSize={pageSize}
+            total={report.items.length}
+            onPageChange={setPage}
+          />
+        </>
       )}
-      {report.items.length > 0 && (
-        <Pagination
-          page={page}
-          pageSize={pageSize}
-          total={report.items.length}
-          onPageChange={setPage}
-        />
-      )}
-    </section>
+    </ReportSheet>
   );
 }

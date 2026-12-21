@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import type { ReactNode } from "react";
+import { X } from "lucide-react";
 
 interface ModalProps {
   title: string;
@@ -8,11 +9,12 @@ interface ModalProps {
 }
 
 /**
- * A plain 1px border and a dimmed backdrop — no shadow, no rounded container.
- * Escape closes it and the first field gets focus when it opens.
+ * A calm white dialog on a dimmed backdrop. Escape closes it, the first field
+ * gets focus, and on phones it rises from the bottom edge.
  */
 export function Modal({ title, onClose, children }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -25,26 +27,51 @@ export function Modal({ title, onClose, children }: ModalProps) {
   }, [onClose]);
 
   useEffect(() => {
-    const first = panelRef.current?.querySelector<HTMLElement>(
-      "input, select, textarea",
-    );
+    const panel = panelRef.current;
+    if (!panel) {
+      return;
+    }
+    // Forms start on the first field; confirmations start on the safe action.
+    const first =
+      panel.querySelector<HTMLElement>(
+        'input:not([type="hidden"]), select, textarea',
+      ) ??
+      panel.querySelector<HTMLElement>(
+        'button:not([aria-label="Close dialog"])',
+      ) ??
+      panel.querySelector<HTMLElement>("button");
     first?.focus();
   }, []);
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-ink/40 md:items-center md:p-4"
+      className="fixed inset-0 z-40 flex items-end justify-center bg-ink/45 backdrop-blur-[2px] sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label={title}
-        className="max-h-[90vh] w-full overflow-y-auto border border-rule bg-surface p-4 md:max-w-lg md:p-6"
+        aria-labelledby={titleId}
+        className="max-h-[90dvh] w-full overflow-y-auto rounded-t-sheet border border-rule bg-surface p-5 shadow-[0_24px_60px_rgba(31,42,33,0.22)] sm:max-w-lg sm:rounded-sheet sm:p-6"
         onClick={(event) => event.stopPropagation()}
       >
-        <h2 className="mb-4 font-display text-title font-semibold">{title}</h2>
+        <div className="mb-5 flex items-start justify-between gap-4">
+          <h2
+            id={titleId}
+            className="font-display text-title font-semibold leading-tight text-ink"
+          >
+            {title}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close dialog"
+            className="-mr-1 -mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-ink-soft transition-colors hover:bg-paper hover:text-ink"
+          >
+            <X size={20} aria-hidden="true" />
+          </button>
+        </div>
         {children}
       </div>
     </div>

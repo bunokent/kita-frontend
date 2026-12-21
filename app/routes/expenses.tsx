@@ -13,11 +13,15 @@ import {
 import { longDate, peso, plainAmount, shortDate, todayISO } from "../lib/format";
 import { errorMessage, fieldErrors } from "../lib/api";
 import { useToast } from "../components/Toast";
+import { PageHeader } from "../components/PageHeader";
 import { Button } from "../components/ui/Button";
+import { IconButton } from "../components/ui/IconButton";
 import { Field, Input } from "../components/ui/Field";
 import { Modal } from "../components/ui/Modal";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/ui/EmptyState";
+import { ErrorAlert } from "../components/ui/ErrorAlert";
+import { LoadingState } from "../components/ui/LoadingState";
 import { Pagination } from "../components/Pagination";
 import type { Expense } from "../types/api";
 
@@ -46,7 +50,12 @@ export default function ExpensesPage() {
   const deleteExpense = useDeleteExpense();
 
   const total = (expenses ?? []).reduce((sum, expense) => sum + expense.amount, 0);
-  const pagedExpenses = (expenses ?? []).slice((page - 1) * pageSize, page * pageSize);
+  const pageCount = Math.max(1, Math.ceil((expenses?.length ?? 0) / pageSize));
+  const safePage = Math.min(page, pageCount);
+  const pagedExpenses = (expenses ?? []).slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize,
+  );
 
   // Particulars suggests earlier entries, e.g. "Seeds".
   const particularsSuggestions = useMemo(() => {
@@ -59,33 +68,58 @@ export default function ExpensesPage() {
       .map(([name]) => name);
   }, [expenses]);
 
+  function openAdd() {
+    setEditing(null);
+    setFormOpen(true);
+  }
+
+  function openEdit(expense: Expense) {
+    setEditing(expense);
+    setFormOpen(true);
+  }
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-page font-bold">Expenses</h1>
-        <Button onClick={() => { setEditing(null); setFormOpen(true); }}>
-          <Plus size={18} aria-hidden="true" />
-          Add expense
-        </Button>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Expenses"
+        description="Seeds, tools, water and other garden costs — the expenses column of the ledger."
+        actions={
+          <Button onClick={openAdd}>
+            <Plus size={18} aria-hidden="true" />
+            Add expense
+          </Button>
+        }
+      />
+
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+        <p className="text-ink-soft">S.Y. {selected?.label ?? "…"}</p>
+        {expenses && expenses.length > 0 && (
+          <p className="text-ink-soft">
+            {expenses.length} {expenses.length === 1 ? "entry" : "entries"}
+            <span className="mx-1.5 text-rule" aria-hidden="true">
+              ·
+            </span>
+            Total{" "}
+            <span className="font-semibold tabular-nums text-sili">
+              −{peso(total)}
+            </span>
+          </p>
+        )}
       </div>
 
-      <p className="text-step-0 text-ink-soft">
-        The EXPENSES column of her sheet. S.Y. {selected?.label ?? "…"}.
-      </p>
-
-      {isLoading && <p className="text-ink-soft">Loading…</p>}
+      {isLoading && <LoadingState label="Loading expenses…" rows={4} />}
       {isError && (
-        <p role="alert" className="text-sili">
+        <ErrorAlert>
           Could not load the expenses. Check your internet connection and try
           again.
-        </p>
+        </ErrorAlert>
       )}
 
       {expenses && expenses.length === 0 && (
         <EmptyState
           message="No expenses yet. Add the first one."
           action={
-            <Button onClick={() => { setEditing(null); setFormOpen(true); }}>
+            <Button onClick={openAdd}>
               <Plus size={18} aria-hidden="true" />
               Add expense
             </Button>
@@ -94,65 +128,140 @@ export default function ExpensesPage() {
       )}
 
       {expenses && expenses.length > 0 && (
-        <div className="overflow-x-auto border border-rule bg-surface">
-          <table className="ledger">
-            <thead>
-              <tr>
-                <th scope="col" className="w-[16%]">Date</th>
-                <th scope="col" className="w-[44%]">Particulars</th>
-                <th scope="col" className="w-[22%] text-right">Amount (₱)</th>
-                <th scope="col" className="w-[18%]"><span className="sr-only">Actions</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {pagedExpenses.map((expense) => (
-                <tr key={expense.id}>
-                  <td className="whitespace-nowrap">{shortDate(expense.expense_date)}</td>
-                  <td>
-                    {expense.particulars}
+        <section
+          aria-label="Expenses ledger"
+          className="overflow-hidden rounded-sheet border border-rule bg-surface"
+        >
+          <div className="hidden overflow-x-auto lg:block">
+            <table className="ledger">
+              <thead>
+                <tr>
+                  <th scope="col" className="w-[16%]">
+                    Date
+                  </th>
+                  <th scope="col" className="w-[44%]">
+                    Particulars
+                  </th>
+                  <th scope="col" className="w-[22%] text-right">
+                    Amount (₱)
+                  </th>
+                  <th scope="col" className="w-[18%]">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {pagedExpenses.map((expense) => (
+                  <tr key={expense.id}>
+                    <td className="whitespace-nowrap text-ink-soft">
+                      {shortDate(expense.expense_date)}
+                    </td>
+                    <td>
+                      <p className="font-medium text-ink">
+                        {expense.particulars}
+                      </p>
+                      {expense.warnings?.map((warning) => (
+                        <p
+                          key={warning}
+                          className="mt-0.5 text-xs leading-snug text-ink-soft"
+                        >
+                          {warning}
+                        </p>
+                      ))}
+                    </td>
+                    <td className="num whitespace-nowrap font-medium text-sili">
+                      −{plainAmount(expense.amount)}
+                    </td>
+                    <td className="whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-1">
+                        <IconButton
+                          label="Edit expense"
+                          onClick={() => openEdit(expense)}
+                        >
+                          <Pencil size={17} aria-hidden="true" />
+                        </IconButton>
+                        <IconButton
+                          label="Delete expense"
+                          tone="danger"
+                          onClick={() => setDeleting(expense)}
+                        >
+                          <Trash2 size={17} aria-hidden="true" />
+                        </IconButton>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="totals">
+                  <td colSpan={2}>Total</td>
+                  <td className="num whitespace-nowrap text-sili">
+                    −{peso(total)}
+                  </td>
+                  <td />
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <ul className="divide-y divide-rule lg:hidden">
+            {pagedExpenses.map((expense) => (
+              <li key={expense.id} className="px-4 py-3.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium leading-snug text-ink">
+                      {expense.particulars}
+                    </p>
+                    <p className="mt-1 text-sm text-ink-soft">
+                      {shortDate(expense.expense_date)}
+                    </p>
                     {expense.warnings?.map((warning) => (
-                      <p key={warning} className="text-step-0 text-ink-soft">
+                      <p
+                        key={warning}
+                        className="mt-1 text-xs leading-relaxed text-ink-soft"
+                      >
                         {warning}
                       </p>
                     ))}
-                  </td>
-                  <td className="num whitespace-nowrap text-sili">−{plainAmount(expense.amount)}</td>
-                  <td className="whitespace-nowrap text-right">
-                    <button
-                      type="button"
-                      onClick={() => { setEditing(expense); setFormOpen(true); }}
-                      className="inline-flex min-h-10 min-w-10 items-center justify-center text-ink-soft hover:text-ink"
-                    >
-                      <Pencil size={16} aria-hidden="true" />
-                      <span className="sr-only">Edit expense</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleting(expense)}
-                      className="inline-flex min-h-10 min-w-10 items-center justify-center text-ink-soft hover:text-sili"
-                    >
-                      <Trash2 size={16} aria-hidden="true" />
-                      <span className="sr-only">Delete expense</span>
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr className="totals">
-                <td colSpan={2}>Total</td>
-                <td className="num whitespace-nowrap">−{peso(total)}</td>
-                <td />
-              </tr>
-            </tfoot>
-          </table>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-0.5">
+                    <p className="num whitespace-nowrap font-semibold text-sili">
+                      −{plainAmount(expense.amount)}
+                    </p>
+                    <div className="-mr-2 flex items-center">
+                      <IconButton
+                        label="Edit expense"
+                        onClick={() => openEdit(expense)}
+                      >
+                        <Pencil size={17} aria-hidden="true" />
+                      </IconButton>
+                      <IconButton
+                        label="Delete expense"
+                        tone="danger"
+                        onClick={() => setDeleting(expense)}
+                      >
+                        <Trash2 size={17} aria-hidden="true" />
+                      </IconButton>
+                    </div>
+                  </div>
+                </div>
+              </li>
+            ))}
+            <li className="flex items-center justify-between gap-3 bg-paper/60 px-4 py-3.5 font-semibold">
+              <span>Total</span>
+              <span className="num whitespace-nowrap text-sili">
+                −{peso(total)}
+              </span>
+            </li>
+          </ul>
+
           <Pagination
-            page={page}
+            page={safePage}
             pageSize={pageSize}
             total={expenses?.length ?? 0}
             onPageChange={setPage}
           />
-        </div>
+        </section>
       )}
 
       {formOpen && selectedId !== null && (
@@ -161,7 +270,10 @@ export default function ExpensesPage() {
           expense={editing}
           schoolYearId={selectedId}
           suggestions={particularsSuggestions}
-          onClose={() => { setFormOpen(false); setEditing(null); }}
+          onClose={() => {
+            setFormOpen(false);
+            setEditing(null);
+          }}
           onSaved={() => {
             showToast("Expense saved");
             setFormOpen(false);
@@ -245,7 +357,10 @@ function ExpenseFormModal({
     } catch (err) {
       setApiFieldErrors(fieldErrors(err));
       setFormError(
-        errorMessage(err, "Could not save the expense. Check your internet connection and try again."),
+        errorMessage(
+          err,
+          "Could not save the expense. Check your internet connection and try again.",
+        ),
       );
     }
   }
@@ -255,7 +370,11 @@ function ExpenseFormModal({
   return (
     <Modal title={expense ? "Edit expense" : "Add expense"} onClose={onClose}>
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <Field label="Date" htmlFor="expense_date" error={errors.expense_date?.message ?? apiFieldErrors.expense_date}>
+        <Field
+          label="Date"
+          htmlFor="expense_date"
+          error={errors.expense_date?.message ?? apiFieldErrors.expense_date}
+        >
           <Input id="expense_date" type="date" {...register("expense_date")} />
         </Field>
 
@@ -264,7 +383,11 @@ function ExpenseFormModal({
           htmlFor="particulars"
           error={errors.particulars?.message ?? apiFieldErrors.particulars}
         >
-          <Input id="particulars" list="expense-particulars-suggestions" {...register("particulars")} />
+          <Input
+            id="particulars"
+            list="expense-particulars-suggestions"
+            {...register("particulars")}
+          />
           <datalist id="expense-particulars-suggestions">
             {suggestions.map((name) => (
               <option key={name} value={name} />
@@ -272,15 +395,22 @@ function ExpenseFormModal({
           </datalist>
         </Field>
 
-        <Field label="Amount (₱)" htmlFor="amount" error={errors.amount?.message ?? apiFieldErrors.amount}>
-          <Input id="amount" type="number" step="0.01" min="0" inputMode="decimal" {...register("amount")} />
+        <Field
+          label="Amount (₱)"
+          htmlFor="amount"
+          error={errors.amount?.message ?? apiFieldErrors.amount}
+        >
+          <Input
+            id="amount"
+            type="number"
+            step="0.01"
+            min="0"
+            inputMode="decimal"
+            {...register("amount")}
+          />
         </Field>
 
-        {formError && (
-          <p role="alert" className="text-step-0 text-sili">
-            {formError}
-          </p>
-        )}
+        {formError && <ErrorAlert>{formError}</ErrorAlert>}
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="outline" onClick={onClose} disabled={isSubmitting}>

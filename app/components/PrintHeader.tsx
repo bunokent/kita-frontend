@@ -9,30 +9,39 @@ interface PrintHeaderProps {
   schoolYear: string;
 }
 
-/** The formal three-brand header used on every printed report. */
+/** The formal three-brand header used on every report, on screen and in print. */
 export function PrintHeader({ title, schoolYear }: PrintHeaderProps) {
   return (
-    <header className="mb-6 grid grid-cols-[68px_1fr_68px] items-center gap-3 border-b-2 border-ink pb-4">
-      <img
-        src="/assets/pcpgmhs.jpg"
-        alt="President Carlos P. Garcia Memorial High School seal"
-        className="h-[68px] w-[68px] rounded-full object-cover"
-      />
-      <div className="text-center">
-        <h1 className="font-display text-section font-bold leading-tight">
-          {SCHOOL_NAME}
-        </h1>
-        <p className="mt-1 text-step-0 text-ink-soft">
-          Address: {SCHOOL_ADDRESS}
-        </p>
-        <p className="text-step-0 text-ink-soft">Phone: {SCHOOL_PHONE}</p>
+    <header className="mb-6 border-b-2 border-ink pb-4">
+      <div className="grid grid-cols-[44px_1fr_44px] items-center gap-3 sm:grid-cols-[64px_1fr_64px]">
+        <img
+          src="/assets/pcpgmhs.jpg"
+          alt="President Carlos P. Garcia Memorial High School seal"
+          className="h-11 w-11 rounded-full object-cover sm:h-16 sm:w-16"
+        />
+        <div className="min-w-0 text-center">
+          <p className="font-display text-[clamp(0.95rem,2.1vw,1.25rem)] font-bold leading-tight">
+            {SCHOOL_NAME}
+          </p>
+          <p className="mt-1 text-[11px] leading-snug text-ink-soft sm:text-xs">
+            Address: {SCHOOL_ADDRESS}
+          </p>
+          <p className="text-[11px] leading-snug text-ink-soft sm:text-xs">
+            Phone: {SCHOOL_PHONE}
+          </p>
+        </div>
+        <div className="flex justify-end">
+          <KitaLogo
+            size={64}
+            className="h-11 w-11 sm:h-16 sm:w-16"
+          />
+        </div>
       </div>
-      <div className="flex justify-end">
-        <KitaLogo size={68} />
-      </div>
-      <div className="col-span-3 mt-2 text-center">
-        <h2 className="font-display text-title font-bold">{title}</h2>
-        <p className="text-step-0">S.Y. {schoolYear}</p>
+      <div className="mt-4 text-center">
+        <h2 className="font-display text-title font-bold leading-tight sm:text-section">
+          {title}
+        </h2>
+        <p className="mt-0.5 text-sm text-ink-soft">S.Y. {schoolYear}</p>
       </div>
     </header>
   );

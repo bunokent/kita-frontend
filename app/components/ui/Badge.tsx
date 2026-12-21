@@ -1,18 +1,17 @@
 import type { ReactNode } from "react";
 
-type Tone = "pechay" | "talong" | "kalabasa" | "sili" | "neutral";
+export type BadgeTone = "pechay" | "talong" | "kalabasa" | "sili" | "neutral";
 
-const tones: Record<Tone, string> = {
-  pechay: "bg-pechay-tint text-pechay",
-  talong: "bg-talong text-white",
-  // kalabasa is only ever a background with ink text, never text on paper.
-  kalabasa: "bg-kalabasa text-ink",
-  sili: "border border-sili text-sili",
-  neutral: "bg-rule text-ink",
+const tones: Record<BadgeTone, string> = {
+  pechay: "bg-pechay/10 text-pechay",
+  talong: "bg-talong/10 text-talong",
+  kalabasa: "bg-kalabasa/25 text-ink",
+  sili: "bg-sili/10 text-sili",
+  neutral: "bg-ink/5 text-ink-soft",
 };
 
 interface BadgeProps {
-  tone?: Tone;
+  tone?: BadgeTone;
   children: ReactNode;
   className?: string;
 }
@@ -21,7 +20,7 @@ interface BadgeProps {
 export function Badge({ tone = "neutral", children, className = "" }: BadgeProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-step-0 font-medium ${tones[tone]} ${className}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold leading-none ${tones[tone]} ${className}`}
     >
       {children}
     </span>

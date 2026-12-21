@@ -1,3 +1,4 @@
+import { Trash2 } from "lucide-react";
 import { Modal } from "./ui/Modal";
 import { Button } from "./ui/Button";
 
@@ -20,7 +21,10 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   return (
     <Modal title={confirmLabel} onClose={onCancel}>
-      <p className="mb-6">{message}</p>
+      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-sili/10 text-sili">
+        <Trash2 size={20} aria-hidden="true" />
+      </div>
+      <p className="mb-6 text-[15px] leading-relaxed text-ink-soft">{message}</p>
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="outline" onClick={onCancel} disabled={busy}>
           Cancel

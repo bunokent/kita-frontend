@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { Plus } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useSchoolYear } from "../lib/school-year";
 import {
   useCreatePlanting,
@@ -15,13 +15,22 @@ import {
 import { longDate, todayISO } from "../lib/format";
 import { errorMessage, fieldErrors } from "../lib/api";
 import { useToast } from "../components/Toast";
+import { PageHeader } from "../components/PageHeader";
 import { Button } from "../components/ui/Button";
+import { IconButton } from "../components/ui/IconButton";
 import { Field, Input, Select, TextArea } from "../components/ui/Field";
+import { Badge } from "../components/ui/Badge";
 import { Modal } from "../components/ui/Modal";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/ui/EmptyState";
+import { ErrorAlert } from "../components/ui/ErrorAlert";
+import { LoadingState } from "../components/ui/LoadingState";
 import { Pagination } from "../components/Pagination";
-import { STATUS_LABELS } from "../components/Stake";
+import {
+  STATUS_LABELS,
+  STATUS_ORDER,
+  STATUS_TONES,
+} from "../components/Stake";
 import type { Planting, PlantingStatus } from "../types/api";
 
 const plantingSchema = z.object({
@@ -53,7 +62,7 @@ const plantingSchema = z.object({
 type PlantingForm = z.infer<typeof plantingSchema>;
 
 export default function PlantingsPage() {
-  const { selectedId } = useSchoolYear();
+  const { selected, selectedId } = useSchoolYear();
   const { data: plantings, isLoading, isError } = usePlantings(selectedId, null);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Planting | null>(null);
@@ -64,30 +73,63 @@ export default function PlantingsPage() {
 
   const deletePlanting = useDeletePlanting();
   const hasAny = (plantings?.length ?? 0) > 0;
+  const pageCount = Math.max(1, Math.ceil((plantings?.length ?? 0) / pageSize));
+  const safePage = Math.min(page, pageCount);
+  const pagedPlantings = (plantings ?? []).slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize,
+  );
+
+  const counts = useMemo(() => {
+    const next: Record<PlantingStatus, number> = {
+      planted: 0,
+      growing: 0,
+      harvesting: 0,
+      finished: 0,
+      failed: 0,
+    };
+    for (const planting of plantings ?? []) {
+      next[planting.status] += 1;
+    }
+    return next;
+  }, [plantings]);
+
+  function openAdd() {
+    setEditing(null);
+    setFormOpen(true);
+  }
+
+  function openEdit(planting: Planting) {
+    setEditing(planting);
+    setFormOpen(true);
+  }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-page font-bold">Plantings</h1>
-        <Button onClick={() => { setEditing(null); setFormOpen(true); }}>
-          <Plus size={18} aria-hidden="true" />
-          Add planting
-        </Button>
-      </div>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Plantings"
+        description={`Follow every plot for S.Y. ${selected?.label ?? "…"} — from planting through harvest, with a note whenever a crop fails.`}
+        actions={
+          <Button onClick={openAdd}>
+            <Plus size={18} aria-hidden="true" />
+            Add planting
+          </Button>
+        }
+      />
 
-      {isLoading && <p className="text-ink-soft">Loading…</p>}
+      {isLoading && <LoadingState label="Loading plantings…" rows={5} />}
       {isError && (
-        <p role="alert" className="text-sili">
+        <ErrorAlert>
           Could not load the plantings. Check your internet connection and try
           again.
-        </p>
+        </ErrorAlert>
       )}
 
       {plantings && !hasAny && (
         <EmptyState
           message="No plantings yet. Add the first planting."
           action={
-            <Button onClick={() => { setEditing(null); setFormOpen(true); }}>
+            <Button onClick={openAdd}>
               <Plus size={18} aria-hidden="true" />
               Add planting
             </Button>
@@ -95,55 +137,175 @@ export default function PlantingsPage() {
         />
       )}
 
-      {plantings && plantings.length > 0 && (
-        <section aria-label="Planting table" className="border border-rule bg-surface">
-          <div className="overflow-x-auto">
-            <table className="ledger">
-              <thead>
-                <tr>
-                  <th scope="col" className="w-[18%]">Vegetable</th>
-                  <th scope="col" className="w-[15%]">Location</th>
-                  <th scope="col" className="w-[12%]">Planted</th>
-                  <th scope="col" className="w-[14%]">Harvest</th>
-                  <th scope="col" className="w-[12%]">Status</th>
-                  <th scope="col" className="w-[21%]">Notes</th>
-                  <th scope="col" className="w-[8%]"><span className="sr-only">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {(plantings ?? [])
-                  .slice((page - 1) * pageSize, page * pageSize)
-                  .map((planting) => (
+      {plantings && hasAny && (
+        <>
+          <section
+            aria-label="Planting counts by status"
+            className="flex flex-wrap items-center gap-2 rounded-sheet border border-rule bg-surface px-4 py-3"
+          >
+            <span className="mr-1 text-sm font-medium text-ink-soft">
+              By status
+            </span>
+            {STATUS_ORDER.map((status) => (
+              <Badge
+                key={status}
+                tone={STATUS_TONES[status]}
+                className="gap-2 px-3 py-1.5"
+              >
+                {STATUS_LABELS[status]}
+                <span className="font-bold tabular-nums">
+                  {counts[status]}
+                </span>
+              </Badge>
+            ))}
+          </section>
+
+          <section
+            aria-label="Planting ledger"
+            className="overflow-hidden rounded-sheet border border-rule bg-surface"
+          >
+            <div className="hidden overflow-x-auto xl:block">
+              <table className="ledger">
+                <thead>
+                  <tr>
+                    <th scope="col" className="w-[14%]">
+                      Vegetable
+                    </th>
+                    <th scope="col" className="w-[12%]">
+                      Location
+                    </th>
+                    <th scope="col" className="w-[13%]">
+                      Planted
+                    </th>
+                    <th scope="col" className="w-[13%]">
+                      Harvest
+                    </th>
+                    <th scope="col" className="w-[14%]">
+                      Status
+                    </th>
+                    <th scope="col" className="w-[22%]">
+                      Notes
+                    </th>
+                    <th scope="col" className="w-[12%]">
+                      <span className="sr-only">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pagedPlantings.map((planting) => (
                     <tr key={planting.id}>
-                      <td>{planting.vegetable_name}</td>
-                      <td>{planting.location ?? "—"}</td>
-                      <td className="whitespace-nowrap">{longDate(planting.planted_on)}</td>
-                      <td className="whitespace-nowrap">
-                        {planting.expected_harvest_on ? longDate(planting.expected_harvest_on) : "—"}
+                      <td className="font-medium text-ink">
+                        {planting.vegetable_name}
                       </td>
-                      <td>{STATUS_LABELS[planting.status]}</td>
-                      <td>{planting.notes ?? "—"}</td>
-                      <td className="whitespace-nowrap text-right">
-                        <button
-                          type="button"
-                          onClick={() => { setEditing(planting); setFormOpen(true); }}
-                          className="min-h-10 underline underline-offset-2"
-                        >
-                          Edit
-                        </button>
+                      <td>
+                        {planting.location ?? (
+                          <span className="text-ink-soft">—</span>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap text-ink-soft">
+                        {longDate(planting.planted_on)}
+                      </td>
+                      <td className="whitespace-nowrap text-ink-soft">
+                        {planting.expected_harvest_on
+                          ? longDate(planting.expected_harvest_on)
+                          : "—"}
+                      </td>
+                      <td>
+                        <Badge tone={STATUS_TONES[planting.status]}>
+                          {STATUS_LABELS[planting.status]}
+                        </Badge>
+                      </td>
+                      <td>
+                        {planting.notes ? (
+                          <span
+                            className="block truncate"
+                            title={planting.notes}
+                          >
+                            {planting.notes}
+                          </span>
+                        ) : (
+                          <span className="text-ink-soft">—</span>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1">
+                          <IconButton
+                            label={`Edit ${planting.vegetable_name} planting`}
+                            onClick={() => openEdit(planting)}
+                          >
+                            <Pencil size={17} aria-hidden="true" />
+                          </IconButton>
+                          <IconButton
+                            label={`Delete ${planting.vegetable_name} planting`}
+                            tone="danger"
+                            onClick={() => setDeleting(planting)}
+                          >
+                            <Trash2 size={17} aria-hidden="true" />
+                          </IconButton>
+                        </div>
                       </td>
                     </tr>
                   ))}
-              </tbody>
-            </table>
-          </div>
-          <Pagination
-            page={page}
-            pageSize={pageSize}
-            total={plantings.length}
-            onPageChange={setPage}
-          />
-        </section>
+                </tbody>
+              </table>
+            </div>
+
+            <ul className="divide-y divide-rule xl:hidden">
+              {pagedPlantings.map((planting) => (
+                <li key={planting.id} className="px-4 py-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <p className="font-medium leading-snug text-ink">
+                          {planting.vegetable_name}
+                        </p>
+                        <Badge tone={STATUS_TONES[planting.status]}>
+                          {STATUS_LABELS[planting.status]}
+                        </Badge>
+                      </div>
+                      <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
+                        {planting.location ? `${planting.location} · ` : ""}
+                        Planted {longDate(planting.planted_on)}
+                      </p>
+                      <p className="text-sm leading-relaxed text-ink-soft">
+                        {planting.expected_harvest_on
+                          ? `Expected harvest ${longDate(planting.expected_harvest_on)}`
+                          : "No expected harvest date"}
+                      </p>
+                      {planting.notes && (
+                        <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-ink-soft">
+                          {planting.notes}
+                        </p>
+                      )}
+                    </div>
+                    <div className="-mr-2 flex shrink-0 items-center">
+                      <IconButton
+                        label={`Edit ${planting.vegetable_name} planting`}
+                        onClick={() => openEdit(planting)}
+                      >
+                        <Pencil size={17} aria-hidden="true" />
+                      </IconButton>
+                      <IconButton
+                        label={`Delete ${planting.vegetable_name} planting`}
+                        tone="danger"
+                        onClick={() => setDeleting(planting)}
+                      >
+                        <Trash2 size={17} aria-hidden="true" />
+                      </IconButton>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            <Pagination
+              page={safePage}
+              pageSize={pageSize}
+              total={plantings.length}
+              onPageChange={setPage}
+            />
+          </section>
+        </>
       )}
 
       {formOpen && selectedId !== null && (
@@ -151,9 +313,12 @@ export default function PlantingsPage() {
           key={editing?.id ?? "new"}
           planting={editing}
           schoolYearId={selectedId}
-          onClose={() => { setFormOpen(false); setEditing(null); }}
+          onClose={() => {
+            setFormOpen(false);
+            setEditing(null);
+          }}
           onSaved={() => {
-            showToast(editing ? "Planting saved" : "Planting saved");
+            showToast("Planting saved");
             setFormOpen(false);
             setEditing(null);
           }}
@@ -212,12 +377,14 @@ function PlantingFormModal({
           vegetable_id: String(planting.vegetable_id),
           planted_on: planting.planted_on,
           location: planting.location ?? "",
-          quantity: planting.quantity !== null && planting.quantity !== undefined
-            ? String(planting.quantity)
-            : "",
-          unit_id: planting.unit_id !== null && planting.unit_id !== undefined
-            ? String(planting.unit_id)
-            : "",
+          quantity:
+            planting.quantity !== null && planting.quantity !== undefined
+              ? String(planting.quantity)
+              : "",
+          unit_id:
+            planting.unit_id !== null && planting.unit_id !== undefined
+              ? String(planting.unit_id)
+              : "",
           expected_harvest_on: planting.expected_harvest_on ?? "",
           status: planting.status,
           notes: planting.notes ?? "",
@@ -245,7 +412,8 @@ function PlantingFormModal({
         location: data.location.trim() === "" ? null : data.location.trim(),
         quantity: data.quantity.trim() === "" ? null : Number(data.quantity),
         unit_id: data.unit_id === "" ? null : Number(data.unit_id),
-        expected_harvest_on: data.expected_harvest_on === "" ? null : data.expected_harvest_on,
+        expected_harvest_on:
+          data.expected_harvest_on === "" ? null : data.expected_harvest_on,
         status: data.status,
         notes: data.notes.trim() === "" ? null : data.notes.trim(),
       };
@@ -258,7 +426,10 @@ function PlantingFormModal({
     } catch (err) {
       setApiFieldErrors(fieldErrors(err));
       setFormError(
-        errorMessage(err, "Could not save the planting. Check your internet connection and try again."),
+        errorMessage(
+          err,
+          "Could not save the planting. Check your internet connection and try again.",
+        ),
       );
     }
   }
@@ -310,7 +481,14 @@ function PlantingFormModal({
             hint="Optional."
             error={errors.quantity?.message ?? apiFieldErrors.quantity}
           >
-            <Input id="quantity" type="number" step="0.25" min="0" inputMode="decimal" {...register("quantity")} />
+            <Input
+              id="quantity"
+              type="number"
+              step="0.25"
+              min="0"
+              inputMode="decimal"
+              {...register("quantity")}
+            />
           </Field>
           <Field label="Unit" htmlFor="unit_id">
             <Select id="unit_id" {...register("unit_id")}>
@@ -328,9 +506,16 @@ function PlantingFormModal({
           label="Expected harvest"
           htmlFor="expected_harvest_on"
           hint="Optional."
-          error={errors.expected_harvest_on?.message ?? apiFieldErrors.expected_harvest_on}
+          error={
+            errors.expected_harvest_on?.message ??
+            apiFieldErrors.expected_harvest_on
+          }
         >
-          <Input id="expected_harvest_on" type="date" {...register("expected_harvest_on")} />
+          <Input
+            id="expected_harvest_on"
+            type="date"
+            {...register("expected_harvest_on")}
+          />
         </Field>
 
         <Field
@@ -339,8 +524,10 @@ function PlantingFormModal({
           error={errors.status?.message ?? apiFieldErrors.status}
         >
           <Select id="status" {...register("status")}>
-            {(["planted", "growing", "harvesting", "finished", "failed"] as PlantingStatus[]).map((status) => (
-              <option key={status} value={status}>{STATUS_LABELS[status]}</option>
+            {STATUS_ORDER.map((status) => (
+              <option key={status} value={status}>
+                {STATUS_LABELS[status]}
+              </option>
             ))}
           </Select>
         </Field>
@@ -354,11 +541,7 @@ function PlantingFormModal({
           <TextArea id="notes" rows={3} {...register("notes")} />
         </Field>
 
-        {formError && (
-          <p role="alert" className="text-step-0 text-sili">
-            {formError}
-          </p>
-        )}
+        {formError && <ErrorAlert>{formError}</ErrorAlert>}
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="outline" onClick={onClose} disabled={isSubmitting}>

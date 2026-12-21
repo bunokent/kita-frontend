@@ -14,31 +14,32 @@ export function Pagination({ page, pageSize, total, onPageChange }: PaginationPr
   const end = Math.min(safePage * pageSize, total);
 
   return (
-    <div className="flex min-h-14 items-center justify-between gap-3 border-t border-rule px-3 py-2">
-      <p className="text-step-0 text-ink-soft">
-        {start}–{end} of {total}
+    <div className="no-print flex flex-wrap items-center justify-between gap-3 border-t border-rule px-4 py-3">
+      <p className="text-sm text-ink-soft">
+        Showing <span className="font-medium text-ink">{start}–{end}</span> of{" "}
+        <span className="font-medium text-ink">{total}</span>
       </p>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1.5">
         <button
           type="button"
           disabled={safePage === 1}
           onClick={() => onPageChange(safePage - 1)}
-          className="inline-flex min-h-10 min-w-10 items-center justify-center border border-rule bg-surface disabled:cursor-not-allowed disabled:opacity-40"
-          aria-label="Previous page"
+          className="inline-flex h-9 items-center gap-1 rounded-control border border-rule bg-surface px-2.5 text-sm font-medium text-ink transition-colors hover:border-pechay/35 hover:bg-pechay-tint/60 disabled:pointer-events-none disabled:opacity-40"
         >
-          <ChevronLeft size={18} aria-hidden="true" />
+          <ChevronLeft size={16} aria-hidden="true" />
+          <span className="sr-only sm:not-sr-only">Previous</span>
         </button>
-        <span className="min-w-16 text-center text-step-0 text-ink-soft">
+        <span className="min-w-14 text-center text-sm font-medium tabular-nums text-ink-soft">
           {safePage} / {pageCount}
         </span>
         <button
           type="button"
           disabled={safePage === pageCount}
           onClick={() => onPageChange(safePage + 1)}
-          className="inline-flex min-h-10 min-w-10 items-center justify-center border border-rule bg-surface disabled:cursor-not-allowed disabled:opacity-40"
-          aria-label="Next page"
+          className="inline-flex h-9 items-center gap-1 rounded-control border border-rule bg-surface px-2.5 text-sm font-medium text-ink transition-colors hover:border-pechay/35 hover:bg-pechay-tint/60 disabled:pointer-events-none disabled:opacity-40"
         >
-          <ChevronRight size={18} aria-hidden="true" />
+          <span className="sr-only sm:not-sr-only">Next</span>
+          <ChevronRight size={16} aria-hidden="true" />
         </button>
       </div>
     </div>
