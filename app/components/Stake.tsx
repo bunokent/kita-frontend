@@ -80,9 +80,14 @@ export function Stake({
       <select
         id={`status-${planting.id}`}
         value={planting.status}
-        onChange={(event) =>
-          onStatusChange(event.target.value as PlantingStatus)
-        }
+        onChange={(event) => {
+          const nextStatus = event.target.value as PlantingStatus;
+          if (nextStatus === "failed") {
+            onEdit();
+            return;
+          }
+          onStatusChange(nextStatus);
+        }}
         className="min-h-10 rounded-sm border border-rule bg-surface px-2 text-step-0 text-ink"
       >
         {STATUS_ORDER.map((status) => (

@@ -38,7 +38,16 @@ const plantingSchema = z.object({
     ),
   unit_id: z.string(),
   expected_harvest_on: z.string(),
+  status: z.enum(["planted", "growing", "harvesting", "finished", "failed"]),
   notes: z.string().trim().max(2000, "Notes must be 2000 characters or less."),
+}).superRefine((data, ctx) => {
+  if (data.status === "failed" && data.notes.trim() === "") {
+    ctx.addIssue({
+      code: "custom",
+      path: ["notes"],
+      message: "Notes are required when a planting is marked failed.",
+    });
+  }
 });
 
 type PlantingForm = z.infer<typeof plantingSchema>;
@@ -260,6 +269,7 @@ function PlantingFormModal({
             ? String(planting.unit_id)
             : "",
           expected_harvest_on: planting.expected_harvest_on ?? "",
+          status: planting.status,
           notes: planting.notes ?? "",
         }
       : {
@@ -269,6 +279,7 @@ function PlantingFormModal({
           quantity: "",
           unit_id: "",
           expected_harvest_on: "",
+          status: "planted",
           notes: "",
         },
   });
@@ -285,8 +296,8 @@ function PlantingFormModal({
         quantity: data.quantity.trim() === "" ? null : Number(data.quantity),
         unit_id: data.unit_id === "" ? null : Number(data.unit_id),
         expected_harvest_on: data.expected_harvest_on === "" ? null : data.expected_harvest_on,
+        status: data.status,
         notes: data.notes.trim() === "" ? null : data.notes.trim(),
-        ...(planting ? {} : { status: "planted" }),
       };
       if (planting) {
         await updatePlanting.mutateAsync({ id: planting.id, body });
@@ -373,9 +384,21 @@ function PlantingFormModal({
         </Field>
 
         <Field
+          label="Status"
+          htmlFor="status"
+          error={errors.status?.message ?? apiFieldErrors.status}
+        >
+          <Select id="status" {...register("status")}>
+            {(["planted", "growing", "harvesting", "finished", "failed"] as PlantingStatus[]).map((status) => (
+              <option key={status} value={status}>{STATUS_LABELS[status]}</option>
+            ))}
+          </Select>
+        </Field>
+
+        <Field
           label="Notes"
           htmlFor="notes"
-          hint="Optional."
+          hint="Required when status is Failed. Optional otherwise."
           error={errors.notes?.message ?? apiFieldErrors.notes}
         >
           <TextArea id="notes" rows={3} {...register("notes")} />

@@ -6,8 +6,8 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useSchoolYear } from "../lib/school-year";
 import {
   useCreateSale,
-  useCreateVegetable,
   useDeleteSale,
+  usePlantings,
   useSales,
   useUnits,
   useUpdateSale,
@@ -22,8 +22,6 @@ import { Modal } from "../components/ui/Modal";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/ui/EmptyState";
 import type { VegetableSale } from "../types/api";
-
-const NEW_VEGETABLE = "__new__";
 
 const saleSchema = z.object({
   sale_date: z.string().min(1, "Date is required."),
@@ -86,7 +84,6 @@ export default function SalesPage() {
   const createSale = useCreateSale();
   const updateSale = useUpdateSale();
   const deleteSale = useDeleteSale();
-  const createVegetable = useCreateVegetable();
 
   const total = (sales ?? []).reduce((sum, sale) => sum + sale.amount, 0);
 
@@ -316,11 +313,11 @@ function SaleFormModal({
   onSaved,
 }: SaleFormModalProps) {
   const { data: vegetables } = useVegetables();
+  const { data: harvestingPlantings } = usePlantings(schoolYearId, "harvesting");
   const { data: units } = useUnits();
   const { data: allSales } = useSales(schoolYearId, null);
   const createSale = useCreateSale();
   const updateSale = useUpdateSale();
-  const createVegetable = useCreateVegetable();
 
   const [formError, setFormError] = useState<string | null>(null);
   const [apiFieldErrors, setApiFieldErrors] = useState<Record<string, string>>({});
@@ -356,7 +353,12 @@ function SaleFormModal({
         },
   });
 
-  const addingVegetable = watch("vegetable_id") === NEW_VEGETABLE;
+  const harvestingVegetableIds = new Set(
+    (harvestingPlantings ?? []).map((planting) => planting.vegetable_id),
+  );
+  const harvestingVegetables = (vegetables ?? []).filter((vegetable) =>
+    harvestingVegetableIds.has(vegetable.id),
+  );
   const quantity = watch("quantity");
   const amount = watch("amount");
   const unitId = watch("unit_id");
@@ -389,21 +391,7 @@ function SaleFormModal({
     setFormError(null);
     setApiFieldErrors({});
 
-    let vegetableId = Number(data.vegetable_id);
-    if (data.vegetable_id === NEW_VEGETABLE) {
-      const name = data.new_vegetable_name?.trim() ?? "";
-      if (!name) {
-        setFormError("Type the name of the new vegetable.");
-        return;
-      }
-      try {
-        const created = await createVegetable.mutateAsync(name);
-        vegetableId = created.id;
-      } catch (err) {
-        setFormError(errorMessage(err, "Could not add the vegetable. Try again."));
-        return;
-      }
-    }
+    const vegetableId = Number(data.vegetable_id);
 
     try {
       const body = {
@@ -459,25 +447,19 @@ function SaleFormModal({
           error={errors.vegetable_id?.message ?? apiFieldErrors.vegetable_id}
         >
           <Select id="vegetable_id" {...register("vegetable_id")}>
-            <option value="">Choose…</option>
-            {(vegetables ?? []).map((vegetable) => (
+            <option value="">Choose harvesting vegetable…</option>
+            {harvestingVegetables.map((vegetable) => (
               <option key={vegetable.id} value={String(vegetable.id)}>
                 {vegetable.name}
               </option>
             ))}
-            <option value={NEW_VEGETABLE}>+ New vegetable</option>
           </Select>
+          {harvestingVegetables.length === 0 && (
+            <p className="text-step-0 text-ink-soft">
+              No plantings are currently harvesting. Move a planting to Harvesting first.
+            </p>
+          )}
         </Field>
-
-        {addingVegetable && (
-          <Field
-            label="New vegetable name"
-            htmlFor="new_vegetable_name"
-            error={errors.new_vegetable_name?.message}
-          >
-            <Input id="new_vegetable_name" {...register("new_vegetable_name")} />
-          </Field>
-        )}
 
         <div className="grid grid-cols-2 gap-4">
           <Field label="Quantity" htmlFor="quantity" error={errors.quantity?.message ?? apiFieldErrors.quantity}>
