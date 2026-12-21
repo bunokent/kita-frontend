@@ -1,13 +1,12 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { ChevronDown, ChevronRight, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useSchoolYear } from "../lib/school-year";
 import {
   useCreatePlanting,
   useDeletePlanting,
-  usePatchPlantingStatus,
   usePlantings,
   useUnits,
   useUpdatePlanting,
@@ -22,7 +21,7 @@ import { Modal } from "../components/ui/Modal";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/ui/EmptyState";
 import { Pagination } from "../components/Pagination";
-import { STATUS_LABELS, Stake } from "../components/Stake";
+import { STATUS_LABELS } from "../components/Stake";
 import type { Planting, PlantingStatus } from "../types/api";
 
 const plantingSchema = z.object({
@@ -53,51 +52,18 @@ const plantingSchema = z.object({
 
 type PlantingForm = z.infer<typeof plantingSchema>;
 
-const OPEN_STATUSES: PlantingStatus[] = ["planted", "growing", "harvesting"];
-
 export default function PlantingsPage() {
   const { selectedId } = useSchoolYear();
   const { data: plantings, isLoading, isError } = usePlantings(selectedId, null);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Planting | null>(null);
   const [deleting, setDeleting] = useState<Planting | null>(null);
-  const [closedOpen, setClosedOpen] = useState(false);
-  const [justMovedId, setJustMovedId] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   const pageSize = 10;
   const { showToast } = useToast();
 
-  const patchStatus = usePatchPlantingStatus();
   const deletePlanting = useDeletePlanting();
-
-  const byStatus = useMemo(() => {
-    const map = new Map<PlantingStatus, Planting[]>();
-    const allStatuses: PlantingStatus[] = [
-      "planted", "growing", "harvesting", "finished", "failed",
-    ];
-    for (const status of allStatuses) {
-      map.set(status, []);
-    }
-    for (const planting of plantings ?? []) {
-      map.get(planting.status)?.push(planting);
-    }
-    return map;
-  }, [plantings]);
-
-  const closedCount =
-    (byStatus.get("finished")?.length ?? 0) + (byStatus.get("failed")?.length ?? 0);
-
   const hasAny = (plantings?.length ?? 0) > 0;
-
-  async function handleStatusChange(planting: Planting, status: PlantingStatus) {
-    try {
-      await patchStatus.mutateAsync({ id: planting.id, status });
-      setJustMovedId(planting.id);
-      showToast(`Moved to ${STATUS_LABELS[status]}`);
-    } catch {
-      // Keep the old status on screen; the stake refetches anyway.
-    }
-  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -129,35 +95,6 @@ export default function PlantingsPage() {
         />
       )}
 
-      {/* Stakes sit in columns, left to right in growing order. */}
-      <div className="grid gap-6 md:grid-cols-3">
-        {OPEN_STATUSES.map((status) => (
-          <section key={status} aria-label={STATUS_LABELS[status]}>
-            <h2 className="mb-3 font-display text-title font-semibold">
-              {STATUS_LABELS[status]} ({byStatus.get(status)?.length ?? 0})
-            </h2>
-            <div className="flex flex-col items-start gap-4">
-              {(byStatus.get(status) ?? []).length === 0 && (
-                <p className="text-step-0 text-ink-soft">
-                  No plantings in this status.
-                </p>
-              )}
-              {(byStatus.get(status) ?? []).map((planting) => (
-                <Stake
-                  key={planting.id}
-                  planting={planting}
-                  justMoved={justMovedId === planting.id}
-                  onStatusChange={(status) => handleStatusChange(planting, status)}
-                  onEdit={() => { setEditing(planting); setFormOpen(true); }}
-                  onDelete={() => setDeleting(planting)}
-                />
-              ))}
-            </div>
-          </section>
-        ))}
-      </div>
-
-      {/* Finished and failed live in a collapsed "Closed" section. */}
       {plantings && plantings.length > 0 && (
         <section aria-label="Planting table" className="border border-rule bg-surface">
           <div className="overflow-x-auto">
@@ -206,47 +143,6 @@ export default function PlantingsPage() {
             total={plantings.length}
             onPageChange={setPage}
           />
-        </section>
-      )}
-
-      {closedCount > 0 && (
-        <section aria-label="Closed">
-          <button
-            type="button"
-            onClick={() => setClosedOpen(!closedOpen)}
-            aria-expanded={closedOpen}
-            className="flex min-h-11 items-center gap-2 font-display text-title font-semibold"
-          >
-            {closedOpen ? (
-              <ChevronDown size={20} aria-hidden="true" />
-            ) : (
-              <ChevronRight size={20} aria-hidden="true" />
-            )}
-            Closed ({closedCount})
-          </button>
-          {closedOpen && (
-            <div className="mt-3 grid gap-6 sm:grid-cols-2">
-              {(["finished", "failed"] as PlantingStatus[]).map((status) => (
-                <div key={status}>
-                  <h3 className="mb-3 font-medium">
-                    {STATUS_LABELS[status]} ({byStatus.get(status)?.length ?? 0})
-                  </h3>
-                  <div className="flex flex-col items-start gap-4">
-                    {(byStatus.get(status) ?? []).map((planting) => (
-                      <Stake
-                        key={planting.id}
-                        planting={planting}
-                        justMoved={justMovedId === planting.id}
-                        onStatusChange={(status) => handleStatusChange(planting, status)}
-                        onEdit={() => { setEditing(planting); setFormOpen(true); }}
-                        onDelete={() => setDeleting(planting)}
-                      />
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
         </section>
       )}
 

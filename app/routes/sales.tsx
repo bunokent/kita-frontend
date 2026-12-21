@@ -185,7 +185,7 @@ export default function SalesPage() {
                       {sale.quantity} {sale.unit_abbreviation}
                     </td>
                     <td className="num">{plainAmount(sale.amount)}</td>
-                    <td>{sale.purchaser}</td>
+                    <td className="truncate">{sale.purchaser}</td>
                     <td className="whitespace-nowrap text-right">
                       <button
                         type="button"
@@ -209,9 +209,12 @@ export default function SalesPage() {
               </tbody>
               <tfoot>
                 <tr className="totals">
-                  <td colSpan={3} className="text-left">Total</td>
-                  <td className="num w-[16%]">{peso(total)}</td>
-                  <td colSpan={2} />
+                  <td className="font-semibold">Total</td>
+                  <td />
+                  <td />
+                  <td className="num font-semibold">{peso(total)}</td>
+                  <td />
+                  <td />
                 </tr>
               </tfoot>
             </table>
