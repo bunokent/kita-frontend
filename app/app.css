@@ -1,15 +1,201 @@
 @import "tailwindcss";
 
+/* KITA "garden ledger" design tokens — instructions.md §5 is the source of truth. */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif,
-    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  /* Colours come from the crops. */
+  --color-paper: #f2f5ee;
+  --color-surface: #ffffff;
+  --color-ink: #2b2118;
+  --color-ink-soft: #5e5448;
+  --color-rule: #c9d3c4;
+  --color-pechay: #1e5b3a;
+  --color-pechay-tint: #dce8da;
+  --color-talong: #5a2d6b;
+  --color-kalabasa: #e3a82b;
+  --color-sili: #b3261e;
+
+  /* Type: Bricolage Grotesque for display, IBM Plex Sans for everything else. */
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+
+  /* Scale (1.25 ratio): 14 / 16 / 20 / 25 / 31 / 39 px. */
+  --text-step-0: 0.875rem;
+  --text-step-0--line-height: 1.5;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.25;
+  --text-section: 1.5625rem;
+  --text-section--line-height: 1.2;
+  --text-page: 1.9375rem;
+  --text-page--line-height: 1.2;
+  --text-display: 2.4375rem;
+  --text-display--line-height: 1.2;
+
+  /* Shape: 2px on tables and inputs, 6px on buttons. No shadows. */
+  --radius-sm: 2px;
+  --radius-md: 6px;
 }
 
-html,
-body {
-  @apply bg-white dark:bg-gray-950;
+@layer base {
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: 1.5;
+  }
 
-  @media (prefers-color-scheme: dark) {
-    color-scheme: dark;
+  :focus-visible {
+    outline: 3px solid var(--color-talong);
+    outline-offset: 2px;
+  }
+
+  /* Money and quantity cells: digits line up in columns. */
+  .num {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+}
+
+/* --- The columnar pad: ruled tables, like her sheets --- */
+
+.ledger {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--color-surface);
+}
+
+.ledger thead th {
+  border-bottom: 2px solid var(--color-pechay);
+  padding: 8px 12px;
+  text-align: left;
+  font-weight: 600;
+  font-size: var(--text-step-0);
+  color: var(--color-ink-soft);
+}
+
+.ledger tbody td {
+  border-bottom: 1px solid var(--color-rule);
+  padding: 12px;
+  vertical-align: top;
+}
+
+.ledger tbody tr:hover {
+  background: var(--color-pechay-tint);
+}
+
+/* An accountant's total: double line on top. */
+.ledger .totals td {
+  border-top: 3px double var(--color-ink);
+  border-bottom: none;
+  font-weight: 600;
+  padding: 12px;
+}
+
+/* --- The stake: a garden marker pushed into soil (instructions.md §6.3) --- */
+
+.stake {
+  position: relative;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), 50% 100%, 0 calc(100% - 14px));
+  padding-bottom: 26px;
+}
+
+/* On phones the point turns left. */
+@media (max-width: 639px) {
+  .stake {
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
+    padding-bottom: 0;
+    padding-right: 26px;
+  }
+}
+
+.stake-planted {
+  background: var(--color-rule);
+  color: var(--color-ink);
+}
+
+.stake-growing {
+  background: var(--color-pechay-tint);
+  color: var(--color-pechay);
+}
+
+.stake-harvesting {
+  background: var(--color-talong);
+  color: #ffffff;
+}
+
+.stake-finished {
+  background: var(--color-surface);
+  color: var(--color-ink-soft);
+  outline: 1px dashed var(--color-rule);
+  outline-offset: -1px;
+}
+
+.stake-failed {
+  background: var(--color-surface);
+  color: var(--color-sili);
+  outline: 1px solid var(--color-sili);
+  outline-offset: -1px;
+}
+
+/* The one place motion is used: a stake settling into its new column (150ms). */
+@keyframes stake-arrive {
+  from {
+    transform: translateY(-10px);
+    opacity: 0.5;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.stake-moved {
+  animation: stake-arrive 150ms ease-out;
+}
+
+/* --- Printing (reports): black ink on white, A4 portrait --- */
+
+@page {
+  size: A4 portrait;
+  margin: 15mm;
+}
+
+@media print {
+  nav,
+  aside,
+  .no-print,
+  button {
+    display: none !important;
+  }
+
+  body {
+    background: white;
+    color: black;
+  }
+
+  .ledger thead th {
+    border-bottom-color: black;
+    color: black;
+  }
+
+  table {
+    page-break-inside: auto;
+  }
+
+  tr {
+    page-break-inside: avoid;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
   }
 }

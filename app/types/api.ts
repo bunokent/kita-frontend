@@ -1,0 +1,195 @@
+// Types that mirror the backend DTOs (backend.md §6). JSON is snake_case on
+// both sides, so no conversion happens anywhere. Dates are YYYY-MM-DD strings.
+
+export interface LoginResponse {
+  token: string;
+  username: string;
+  role: string;
+  expires_at: string;
+}
+
+export interface MeResponse {
+  username: string;
+  role: string;
+  display_name?: string | null;
+}
+
+export interface SchoolYear {
+  id: number;
+  label: string;
+  beginning_balance: number;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface Vegetable {
+  id: number;
+  name: string;
+}
+
+export interface Unit {
+  id: number;
+  name: string;
+  abbreviation: string;
+}
+
+export interface VegetableSale {
+  id: number;
+  school_year_id: number;
+  sale_date: string;
+  vegetable_id: number;
+  vegetable_name: string;
+  quantity: number;
+  unit_id: number;
+  unit_name: string;
+  unit_abbreviation: string;
+  amount: number;
+  purchaser: string;
+  warnings?: string[] | null;
+}
+
+export interface VegetableSaleRequest {
+  school_year_id: number;
+  sale_date: string;
+  vegetable_id: number;
+  quantity: number;
+  unit_id: number;
+  amount: number;
+  purchaser: string;
+}
+
+export interface OtherIncome {
+  id: number;
+  school_year_id: number;
+  income_date: string;
+  particulars: string;
+  amount: number;
+  warnings?: string[] | null;
+}
+
+export interface OtherIncomeRequest {
+  school_year_id: number;
+  income_date: string;
+  particulars: string;
+  amount: number;
+}
+
+export interface Expense {
+  id: number;
+  school_year_id: number;
+  expense_date: string;
+  particulars: string;
+  amount: number;
+  warnings?: string[] | null;
+}
+
+export interface ExpenseRequest {
+  school_year_id: number;
+  expense_date: string;
+  particulars: string;
+  amount: number;
+}
+
+export type PlantingStatus = "planted" | "growing" | "harvesting" | "finished" | "failed";
+
+export interface Planting {
+  id: number;
+  school_year_id: number;
+  vegetable_id: number;
+  vegetable_name: string;
+  planted_on: string;
+  location?: string | null;
+  quantity?: number | null;
+  unit_id?: number | null;
+  unit_name?: string | null;
+  expected_harvest_on?: string | null;
+  status: PlantingStatus;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlantingRequest {
+  school_year_id: number;
+  vegetable_id: number;
+  planted_on: string;
+  location?: string | null;
+  quantity?: number | null;
+  unit_id?: number | null;
+  expected_harvest_on?: string | null;
+  status?: string | null;
+  notes?: string | null;
+}
+
+export interface Person {
+  name: string;
+  title: string;
+}
+
+export interface SummaryRow {
+  date?: string | null;
+  particulars: string;
+  income?: number | null;
+  expense?: number | null;
+}
+
+export interface SummaryReport {
+  school_year: string;
+  rows: SummaryRow[];
+  total_income: number;
+  total_expense: number;
+  cash_balance: number;
+  prepared_by: Person;
+  approved_by: Person[];
+}
+
+export interface MonthlyIncomeRow {
+  month: string;
+  label: string;
+  total: number;
+}
+
+export interface MonthlyIncomeReport {
+  school_year: string;
+  months: MonthlyIncomeRow[];
+  total: number;
+  note: string;
+}
+
+export interface SalesByVegetableRow {
+  vegetable_name: string;
+  unit_name: string;
+  unit_abbreviation: string;
+  sales_count: number;
+  total_quantity: number;
+  total_amount: number;
+}
+
+export interface SalesByVegetableReport {
+  school_year: string;
+  items: SalesByVegetableRow[];
+}
+
+export interface PlantingCounts {
+  planted: number;
+  growing: number;
+  harvesting: number;
+  finished: number;
+  failed: number;
+}
+
+export interface PlantingStatusItem {
+  id: number;
+  vegetable_name: string;
+  location?: string | null;
+  planted_on: string;
+  expected_harvest_on?: string | null;
+  status: PlantingStatus;
+  days_since_planted: number;
+}
+
+export interface PlantingStatusReport {
+  school_year: string;
+  counts: PlantingCounts;
+  items: PlantingStatusItem[];
+}
