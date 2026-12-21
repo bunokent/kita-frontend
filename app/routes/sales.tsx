@@ -162,11 +162,11 @@ export default function SalesPage() {
               <thead>
                 <tr>
                   <th scope="col" className="w-[12%]">Date</th>
-                  <th scope="col" className="w-[19%]">Vegetable</th>
-                  <th scope="col" className="w-[15%] pr-6 text-right">Quantity</th>
-                  <th scope="col" className="w-[18%] pr-6 text-right">Amount (₱)</th>
-                  <th scope="col" className="w-[22%]">Purchaser</th>
-                  <th scope="col" className="w-[14%]"><span className="sr-only">Actions</span></th>
+                  <th scope="col" className="w-[18%]">Vegetable</th>
+                  <th scope="col" className="w-[16%] text-right">Quantity</th>
+                  <th scope="col" className="w-[18%] text-right">Amount (₱)</th>
+                  <th scope="col" className="w-[21%]">Purchaser</th>
+                  <th scope="col" className="w-[15%]"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -181,10 +181,10 @@ export default function SalesPage() {
                         </p>
                       ))}
                     </td>
-                    <td className="num pr-6 whitespace-nowrap">
+                    <td className="num whitespace-nowrap">
                       {sale.quantity} {sale.unit_abbreviation}
                     </td>
-                    <td className="num pr-6 whitespace-nowrap">{plainAmount(sale.amount)}</td>
+                    <td className="num whitespace-nowrap">{plainAmount(sale.amount)}</td>
                     <td className="truncate">{sale.purchaser}</td>
                     <td className="whitespace-nowrap text-right">
                       <button
@@ -212,7 +212,7 @@ export default function SalesPage() {
                   <td className="font-semibold">Total</td>
                   <td />
                   <td />
-                  <td className="num pr-6 whitespace-nowrap font-semibold">{peso(total)}</td>
+                  <td className="num whitespace-nowrap font-semibold">{peso(total)}</td>
                   <td />
                   <td />
                 </tr>

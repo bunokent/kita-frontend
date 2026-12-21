@@ -60,48 +60,55 @@
 
 /* --- The columnar pad: ruled tables, like her sheets --- */
 
-.ledger {
-  width: 100%;
-  table-layout: fixed;
-  border-collapse: collapse;
-  background: var(--color-surface);
-}
+/*
+ * Keep these rules in the components layer so Tailwind utilities such as
+ * text-right and whitespace-nowrap can override them. Unlayered CSS always
+ * beats layered utilities, which previously left numeric headers misaligned.
+ */
+@layer components {
+  .ledger {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    background: var(--color-surface);
+  }
 
-.ledger th,
-.ledger td {
-  box-sizing: border-box;
-}
+  .ledger th,
+  .ledger td {
+    box-sizing: border-box;
+  }
 
-.ledger thead th {
-  border-bottom: 2px solid var(--color-pechay);
-  padding: 8px 12px;
-  text-align: left;
-  font-weight: 600;
-  font-size: var(--text-step-0);
-  color: var(--color-ink-soft);
-}
+  .ledger thead th {
+    border-bottom: 2px solid var(--color-pechay);
+    padding: 8px 12px;
+    text-align: left;
+    font-weight: 600;
+    font-size: var(--text-step-0);
+    color: var(--color-ink-soft);
+  }
 
-.ledger tbody td {
-  border-bottom: 1px solid var(--color-rule);
-  padding: 12px;
-  vertical-align: middle;
-}
+  .ledger tbody td {
+    border-bottom: 1px solid var(--color-rule);
+    padding: 12px;
+    vertical-align: middle;
+  }
 
-.ledger th.num,
-.ledger td.num {
-  text-align: right;
-}
+  .ledger th.num,
+  .ledger td.num {
+    text-align: right;
+  }
 
-.ledger tbody tr:hover {
-  background: var(--color-pechay-tint);
-}
+  .ledger tbody tr:hover {
+    background: var(--color-pechay-tint);
+  }
 
-/* An accountant's total: double line on top. */
-.ledger .totals td {
-  border-top: 3px double var(--color-ink);
-  border-bottom: none;
-  font-weight: 600;
-  padding: 12px;
+  /* An accountant's total: double line on top. */
+  .ledger .totals td {
+    border-top: 3px double var(--color-ink);
+    border-bottom: none;
+    font-weight: 600;
+    padding: 12px;
+  }
 }
 
 /* --- The stake: a garden marker pushed into soil (instructions.md §6.3) --- */

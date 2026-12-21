@@ -99,9 +99,9 @@ export default function ExpensesPage() {
             <thead>
               <tr>
                 <th scope="col" className="w-[16%]">Date</th>
-                <th scope="col" className="w-[46%]">Particulars</th>
+                <th scope="col" className="w-[44%]">Particulars</th>
                 <th scope="col" className="w-[22%] text-right">Amount (₱)</th>
-                <th scope="col" className="w-[16%]"><span className="sr-only">Actions</span></th>
+                <th scope="col" className="w-[18%]"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -116,7 +116,7 @@ export default function ExpensesPage() {
                       </p>
                     ))}
                   </td>
-                  <td className="num text-sili">−{plainAmount(expense.amount)}</td>
+                  <td className="num whitespace-nowrap text-sili">−{plainAmount(expense.amount)}</td>
                   <td className="whitespace-nowrap text-right">
                     <button
                       type="button"
@@ -141,7 +141,7 @@ export default function ExpensesPage() {
             <tfoot>
               <tr className="totals">
                 <td colSpan={2}>Total</td>
-                <td className="num">−{peso(total)}</td>
+                <td className="num whitespace-nowrap">−{peso(total)}</td>
                 <td />
               </tr>
             </tfoot>
