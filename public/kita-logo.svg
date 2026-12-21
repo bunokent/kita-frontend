@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title">
+  <title id="title">KITA garden ledger mark</title>
+  <rect x="6" y="6" width="84" height="84" rx="22" fill="#e3a82b"/>
+  <path d="M26 67V42M26 67h45" fill="none" stroke="#1c5b3a" stroke-linecap="round" stroke-width="5"/>
+  <path d="M28 53c0-16 12-27 29-27 0 16-12 27-29 27Z" fill="#1c5b3a"/>
+  <path d="M28 53c9-6 17-12 29-27" fill="none" stroke="#e3a82b" stroke-linecap="round" stroke-width="3"/>
+  <path d="M39 67h32" fill="none" stroke="#1c5b3a" stroke-linecap="round" stroke-width="3"/>
+</svg>

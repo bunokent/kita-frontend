@@ -36,6 +36,22 @@ export function monthLabel(month: string): string {
   return format(parseISO(`${month}-01`), "MMMM yyyy");
 }
 
+/** '2026-07' -> 'Jul' for compact chart axes. */
+export function shortMonthLabel(month: string): string {
+  return format(parseISO(`${month}-01`), "MMM");
+}
+
+/** '+₱1,200.00', '−₱300.00', or '₱0.00' for signed changes. */
+export function signedPeso(amount: number): string {
+  if (amount > 0) {
+    return `+${peso(amount)}`;
+  }
+  if (amount < 0) {
+    return `−${peso(Math.abs(amount))}`;
+  }
+  return peso(0);
+}
+
 /** Today as YYYY-MM-DD in the user's own time zone (never toISOString). */
 export function todayISO(): string {
   const now = new Date();

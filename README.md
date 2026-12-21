@@ -1,87 +1,117 @@
-# Welcome to React Router!
+<p align="center">
+  <img src="public/kita-logo.svg" width="88" height="88" alt="KITA garden ledger logo" />
+</p>
 
-A modern, production-ready template for building full-stack React applications using React Router.
+<h1 align="center">KITA · School Garden &amp; GPP Ledger</h1>
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/remix-run/react-router-templates/tree/main/default)
+<p align="center">
+  A thoughtful digital ledger for school garden operations and Gulayan sa Paaralan Program coordination.
+</p>
 
-## Features
+<p align="center">
+  <img alt="React" src="https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white" />
+  <img alt="React Router" src="https://img.shields.io/badge/React_Router-8-ca4245?logo=reactrouter&logoColor=white" />
+  <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-4-06b6d4?logo=tailwindcss&logoColor=white" />
+  <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white" />
+</p>
 
-- 🚀 Server-side rendering
-- ⚡️ Hot Module Replacement (HMR)
-- 📦 Asset bundling and optimization
-- 🔄 Data loading and mutations
-- 🔒 TypeScript by default
-- 🎉 TailwindCSS for styling
-- 📖 [React Router docs](https://reactrouter.com/)
+> **A personal project, made with care.** KITA was created for my mother, who serves as a Gulayan sa Paaralan Program (GPP) Coordinator at her school. It is intended to make everyday garden records easier to organize, review, and present—from planting progress to school-year income and expenses.
 
-## Getting Started
+KITA is an independent project for school garden coordination. It is not an official government or Department of Education system.
 
-### Installation
+## What it does
 
-Install the dependencies:
+- Brings school-year balances, garden activity, and financial summaries into one dashboard.
+- Records vegetable sales, other income, expenses, and planting progress.
+- Keeps computed totals derived from ledger entries rather than stored separately.
+- Supports harvesting-only sales entry and notes for failed plantings.
+- Provides paginated ledgers and branded, print-ready reports and exports.
+- Offers a responsive interface designed for desktop, tablet, and mobile use.
+
+## Technology
+
+| Area | Technologies |
+| --- | --- |
+| UI | React 19, TypeScript 5, React Router 8 |
+| Styling | Tailwind CSS 4 |
+| Build | Vite 8 |
+| Data and forms | TanStack Query, Axios, React Hook Form, Zod |
+| Reporting | `@e965/xlsx`, browser print styles |
+| API | ASP.NET Core backend (see [`KitaBackend`](../KitaBackend/README.md)) |
+
+The badges above display each technology’s logo through Shields.io. No extra badge or icon package is required by the application.
+
+## Run locally
+
+### Requirements
+
+- Node.js 24 (the included Dockerfile uses Node 24)
+- npm
+- The KITA API running locally; see the [backend setup guide](../KitaBackend/README.md)
+
+### Install and configure
+
+From this directory:
 
 ```bash
-npm install
+npm ci
 ```
 
-### Development
+The frontend reads the API address from `VITE_API_URL`. Copy the example file to a local environment file and adjust it only if the API is hosted elsewhere:
 
-Start the development server with HMR:
+```bash
+cp .env.example .env
+```
+
+PowerShell equivalent:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+The default value is `http://localhost:5081/api`. Vite exposes `VITE_` variables to browser code, so do not put passwords, signing keys, or other secrets in this file.
+
+### Start the development server
 
 ```bash
 npm run dev
 ```
 
-Your application will be available at `http://localhost:5173`.
+Open <http://localhost:5173>. Keep the backend running in a separate terminal; its development CORS configuration allows this origin.
 
-## Building for Production
+### Quality checks
 
-Create a production build:
+```bash
+npm run typecheck
+npm run build
+npm audit --omit=dev
+```
+
+### Production build
 
 ```bash
 npm run build
+npm run start
 ```
 
-## Deployment
+The React Router production build is written to `build/`. The included Dockerfile also builds and serves the production application.
 
-### Docker Deployment
+## Environment variables
 
-To build and run using Docker:
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `VITE_API_URL` | No | `http://localhost:5081/api` | Base URL for the KITA backend API |
 
-```bash
-docker build -t my-app .
+The committed [`.env.example`](.env.example) contains the local default. `.env` is ignored by Git.
 
-# Run the container
-docker run -p 3000:3000 my-app
-```
+## Repository notes
 
-The containerized application can be deployed to any platform that supports Docker, including:
-
-- AWS ECS
-- Google Cloud Run
-- Azure Container Apps
-- Digital Ocean App Platform
-- Fly.io
-- Railway
-
-### DIY Deployment
-
-If you're familiar with deploying Node applications, the built-in app server is production-ready.
-
-Make sure to deploy the output of `npm run build`
-
-```
-├── package.json
-├── package-lock.json (or pnpm-lock.yaml, or bun.lockb)
-├── build/
-│   ├── client/    # Static assets
-│   └── server/    # Server-side code
-```
-
-## Styling
-
-This template comes with [Tailwind CSS](https://tailwindcss.com/) already configured for a simple default starting experience. You can use whatever CSS framework you prefer.
+- Application code lives in `app/`; shared UI and layout components live in `app/components/`.
+- Routes are declared in `app/routes.ts` and implemented in `app/routes/`.
+- API client configuration is in `app/lib/api.ts`.
+- The backend is maintained in its own repository at `../KitaBackend`.
 
 ---
 
-Built with ❤️ using React Router.
+Built as a practical, personal tool to support school garden coordination and careful record-keeping.

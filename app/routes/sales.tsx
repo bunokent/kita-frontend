@@ -22,6 +22,7 @@ import {
   todayISO,
 } from "../lib/format";
 import { errorMessage, fieldErrors } from "../lib/api";
+import { schoolYearMonths } from "../lib/school-year-months";
 import { useToast } from "../components/Toast";
 import { PageHeader } from "../components/PageHeader";
 import { Button } from "../components/ui/Button";
@@ -56,22 +57,6 @@ const saleSchema = z.object({
 });
 
 type SaleForm = z.infer<typeof saleSchema>;
-
-/** The twelve months of the school year, June to May, as YYYY-MM. */
-function schoolYearMonths(label: string | undefined): string[] {
-  if (!label) {
-    return [];
-  }
-  const startYear = Number(label.split("-")[0]);
-  const months: string[] = [];
-  for (let i = 0; i < 12; i++) {
-    const raw = 6 + i;
-    const month = raw > 12 ? raw - 12 : raw;
-    const year = raw > 12 ? startYear + 1 : startYear;
-    months.push(`${year}-${String(month).padStart(2, "0")}`);
-  }
-  return months;
-}
 
 export default function SalesPage() {
   const { selected, selectedId } = useSchoolYear();

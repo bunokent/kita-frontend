@@ -6,6 +6,7 @@ export default [
   route("login", "routes/login.tsx"),
   route("/app", "routes/layout.tsx", [
     index("routes/dashboard.tsx"),
+    route("balance", "routes/balance.tsx"),
     route("sales", "routes/sales.tsx"),
     route("other-income", "routes/other-income.tsx"),
     route("expenses", "routes/expenses.tsx"),

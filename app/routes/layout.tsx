@@ -11,19 +11,22 @@ import {
   ChevronDown,
   Coins,
   FileText,
-  Home,
-  LogOut,
+  LayoutDashboard,
   MoreHorizontal,
   Receipt,
   Settings,
   ShoppingBasket,
   Sprout,
+  Wallet,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useAuth } from "../lib/auth";
+import { useOnlineStatus } from "../lib/online-status";
 import { SchoolYearProvider, useSchoolYear } from "../lib/school-year";
 import { KitaLogo } from "../components/KitaLogo";
 import { SCHOOL_NAME } from "../components/PrintHeader";
+import { ProfileMenu } from "../components/layout/ProfileMenu";
+import { SidebarClock } from "../components/layout/SidebarClock";
 
 interface NavItem {
   to: string;
@@ -35,17 +38,23 @@ interface NavItem {
 
 const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
-    label: "Ledger",
+    label: "Overview",
     items: [
-      { to: "/app", label: "Home", icon: Home, bottom: true },
-      { to: "/app/sales", label: "Sales", icon: ShoppingBasket, bottom: true },
-      { to: "/app/other-income", label: "Other income", icon: Coins },
-      { to: "/app/expenses", label: "Expenses", icon: Receipt, bottom: true },
+      {
+        to: "/app",
+        label: "Dashboard",
+        icon: LayoutDashboard,
+        bottom: true,
+      },
+      { to: "/app/balance", label: "Balance", icon: Wallet },
     ],
   },
   {
     label: "Garden",
     items: [
+      { to: "/app/sales", label: "Sales", icon: ShoppingBasket, bottom: true },
+      { to: "/app/other-income", label: "Other income", icon: Coins },
+      { to: "/app/expenses", label: "Expenses", icon: Receipt, bottom: true },
       { to: "/app/plantings", label: "Plantings", icon: Sprout, bottom: true },
     ],
   },
@@ -108,6 +117,7 @@ interface ShellProps {
 
 function Shell({ username, moreOpen, setMoreOpen, onLogout }: ShellProps) {
   const { years, selectedId, setSelectedId } = useSchoolYear();
+  const online = useOnlineStatus();
   const location = useLocation();
 
   const bottomItems = ALL_ITEMS.filter((item) => item.bottom);
@@ -179,23 +189,7 @@ function Shell({ username, moreOpen, setMoreOpen, onLogout }: ShellProps) {
         </nav>
 
         <div className="border-t border-white/10 p-3">
-          <div className="flex items-center gap-3 rounded-control bg-white/[0.06] px-3 py-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-kalabasa text-sm font-bold text-ink">
-              {username.slice(0, 1).toUpperCase()}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-white">{username}</p>
-              <p className="truncate text-xs text-white/55">Signed in</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onLogout}
-            className="mt-1.5 flex min-h-10 w-full items-center gap-2.5 rounded-control px-3 text-sm text-white/75 transition-colors hover:bg-white/10 hover:text-white"
-          >
-            <LogOut size={16} aria-hidden="true" />
-            Log out
-          </button>
+          <SidebarClock />
         </div>
       </aside>
 
@@ -215,28 +209,37 @@ function Shell({ username, moreOpen, setMoreOpen, onLogout }: ShellProps) {
                 KITA
               </NavLink>
             </div>
-            <label className="flex shrink-0 items-center gap-2.5">
-              <span className="text-xs font-medium text-ink-soft">School year</span>
-              <span className="relative">
-                <select
-                  value={selectedId ?? ""}
-                  onChange={(event) => setSelectedId(Number(event.target.value))}
-                  className="min-h-10 appearance-none rounded-control border border-rule bg-surface pl-3 pr-8 text-sm font-medium text-ink transition-colors focus:border-pechay focus:outline-none focus:ring-2 focus:ring-pechay/15"
-                >
-                  {years.map((year) => (
-                    <option key={year.id} value={year.id}>
-                      {year.label}
-                      {year.is_active ? " (active)" : ""}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  size={15}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-soft"
-                />
-              </span>
-            </label>
+            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+              <label className="flex shrink-0 items-center gap-2.5">
+                <span className="hidden text-xs font-medium text-ink-soft min-[360px]:inline">
+                  School year
+                </span>
+                <span className="relative">
+                  <select
+                    aria-label="School year"
+                    value={selectedId ?? ""}
+                    onChange={(event) => setSelectedId(Number(event.target.value))}
+                    className="min-h-10 appearance-none rounded-control border border-rule bg-surface pl-3 pr-8 text-sm font-medium text-ink transition-colors focus:border-pechay focus:outline-none focus:ring-2 focus:ring-pechay/15"
+                  >
+                    {years.map((year) => (
+                      <option key={year.id} value={year.id}>
+                        {year.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    size={15}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-soft"
+                  />
+                </span>
+              </label>
+              <ProfileMenu
+                username={username}
+                online={online}
+                onLogout={onLogout}
+              />
+            </div>
           </div>
         </header>
 
@@ -257,7 +260,7 @@ function Shell({ username, moreOpen, setMoreOpen, onLogout }: ShellProps) {
             to={item.to}
             end={item.to === "/app"}
             className={({ isActive }) =>
-              `flex min-h-16 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-[11px] transition-colors ${
+              `flex min-h-16 flex-1 flex-col items-center justify-center gap-1 whitespace-nowrap px-0 text-[9.5px] transition-colors min-[360px]:text-[10px] min-[400px]:text-[11px] ${
                 isActive
                   ? "font-semibold text-pechay"
                   : "font-medium text-ink-soft hover:text-ink"
@@ -273,7 +276,7 @@ function Shell({ username, moreOpen, setMoreOpen, onLogout }: ShellProps) {
           onClick={() => setMoreOpen(!moreOpen)}
           aria-expanded={moreOpen}
           aria-controls="mobile-more"
-          className={`flex min-h-16 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-[11px] transition-colors ${
+          className={`flex min-h-16 flex-1 flex-col items-center justify-center gap-1 whitespace-nowrap px-0 text-[9.5px] transition-colors min-[360px]:text-[10px] min-[400px]:text-[11px] ${
             moreOpen || moreActive
               ? "font-semibold text-pechay"
               : "font-medium text-ink-soft hover:text-ink"
@@ -284,7 +287,7 @@ function Shell({ username, moreOpen, setMoreOpen, onLogout }: ShellProps) {
         </button>
       </nav>
 
-      {/* More sheet: Other income, School Year, Settings, Log out */}
+      {/* More sheet: Balance, Other income, School Year, Settings */}
       {moreOpen && (
         <>
           <div
@@ -315,18 +318,6 @@ function Shell({ username, moreOpen, setMoreOpen, onLogout }: ShellProps) {
                 {item.label}
               </NavLink>
             ))}
-            <div className="my-1.5 border-t border-rule" />
-            <button
-              type="button"
-              onClick={() => {
-                setMoreOpen(false);
-                onLogout();
-              }}
-              className="flex min-h-11 w-full items-center gap-3 rounded-control px-3 text-[15px] text-ink transition-colors hover:bg-paper"
-            >
-              <LogOut size={19} aria-hidden="true" />
-              Log out
-            </button>
           </div>
         </>
       )}
