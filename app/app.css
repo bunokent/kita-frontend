@@ -62,8 +62,14 @@
 
 .ledger {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   background: var(--color-surface);
+}
+
+.ledger th,
+.ledger td {
+  box-sizing: border-box;
 }
 
 .ledger thead th {

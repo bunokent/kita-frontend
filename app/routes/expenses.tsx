@@ -18,6 +18,7 @@ import { Field, Input } from "../components/ui/Field";
 import { Modal } from "../components/ui/Modal";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/ui/EmptyState";
+import { Pagination } from "../components/Pagination";
 import type { Expense } from "../types/api";
 
 const expenseSchema = z.object({
@@ -39,10 +40,13 @@ export default function ExpensesPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
   const [deleting, setDeleting] = useState<Expense | null>(null);
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
   const { showToast } = useToast();
   const deleteExpense = useDeleteExpense();
 
   const total = (expenses ?? []).reduce((sum, expense) => sum + expense.amount, 0);
+  const pagedExpenses = (expenses ?? []).slice((page - 1) * pageSize, page * pageSize);
 
   // Particulars suggests earlier entries, e.g. "Seeds".
   const particularsSuggestions = useMemo(() => {
@@ -94,14 +98,14 @@ export default function ExpensesPage() {
           <table className="ledger">
             <thead>
               <tr>
-                <th scope="col">Date</th>
-                <th scope="col">Particulars</th>
-                <th scope="col" className="text-right">Amount (₱)</th>
-                <th scope="col"><span className="sr-only">Actions</span></th>
+                <th scope="col" className="w-[16%]">Date</th>
+                <th scope="col" className="w-[46%]">Particulars</th>
+                <th scope="col" className="w-[22%] text-right">Amount (₱)</th>
+                <th scope="col" className="w-[16%]"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
-              {expenses.map((expense) => (
+              {pagedExpenses.map((expense) => (
                 <tr key={expense.id}>
                   <td className="whitespace-nowrap">{shortDate(expense.expense_date)}</td>
                   <td>
@@ -142,6 +146,12 @@ export default function ExpensesPage() {
               </tr>
             </tfoot>
           </table>
+          <Pagination
+            page={page}
+            pageSize={pageSize}
+            total={expenses?.length ?? 0}
+            onPageChange={setPage}
+          />
         </div>
       )}
 

@@ -21,6 +21,7 @@ import { Field, Input, Select, TextArea } from "../components/ui/Field";
 import { Modal } from "../components/ui/Modal";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/ui/EmptyState";
+import { Pagination } from "../components/Pagination";
 import { STATUS_LABELS, Stake } from "../components/Stake";
 import type { Planting, PlantingStatus } from "../types/api";
 
@@ -62,6 +63,8 @@ export default function PlantingsPage() {
   const [deleting, setDeleting] = useState<Planting | null>(null);
   const [closedOpen, setClosedOpen] = useState(false);
   const [justMovedId, setJustMovedId] = useState<number | null>(null);
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
   const { showToast } = useToast();
 
   const patchStatus = usePatchPlantingStatus();
@@ -155,6 +158,57 @@ export default function PlantingsPage() {
       </div>
 
       {/* Finished and failed live in a collapsed "Closed" section. */}
+      {plantings && plantings.length > 0 && (
+        <section aria-label="Planting table" className="border border-rule bg-surface">
+          <div className="overflow-x-auto">
+            <table className="ledger">
+              <thead>
+                <tr>
+                  <th scope="col" className="w-[18%]">Vegetable</th>
+                  <th scope="col" className="w-[15%]">Location</th>
+                  <th scope="col" className="w-[12%]">Planted</th>
+                  <th scope="col" className="w-[14%]">Harvest</th>
+                  <th scope="col" className="w-[12%]">Status</th>
+                  <th scope="col" className="w-[21%]">Notes</th>
+                  <th scope="col" className="w-[8%]"><span className="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {(plantings ?? [])
+                  .slice((page - 1) * pageSize, page * pageSize)
+                  .map((planting) => (
+                    <tr key={planting.id}>
+                      <td>{planting.vegetable_name}</td>
+                      <td>{planting.location ?? "—"}</td>
+                      <td className="whitespace-nowrap">{longDate(planting.planted_on)}</td>
+                      <td className="whitespace-nowrap">
+                        {planting.expected_harvest_on ? longDate(planting.expected_harvest_on) : "—"}
+                      </td>
+                      <td>{STATUS_LABELS[planting.status]}</td>
+                      <td>{planting.notes ?? "—"}</td>
+                      <td className="whitespace-nowrap text-right">
+                        <button
+                          type="button"
+                          onClick={() => { setEditing(planting); setFormOpen(true); }}
+                          className="min-h-10 underline underline-offset-2"
+                        >
+                          Edit
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+          <Pagination
+            page={page}
+            pageSize={pageSize}
+            total={plantings.length}
+            onPageChange={setPage}
+          />
+        </section>
+      )}
+
       {closedCount > 0 && (
         <section aria-label="Closed">
           <button

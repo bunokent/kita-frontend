@@ -21,6 +21,7 @@ import { Field, Input, Select } from "../components/ui/Field";
 import { Modal } from "../components/ui/Modal";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/ui/EmptyState";
+import { Pagination } from "../components/Pagination";
 import type { VegetableSale } from "../types/api";
 
 const saleSchema = z.object({
@@ -66,10 +67,12 @@ export default function SalesPage() {
   const months = useMemo(() => schoolYearMonths(selected?.label), [selected]);
 
   const [month, setMonth] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
   useEffect(() => {
     const current = currentMonthISO();
     setMonth(months.includes(current) ? current : (months[0] ?? null));
   }, [months]);
+  useEffect(() => setPage(1), [month, selectedId]);
 
   const { data: sales, isLoading, isError } = useSales(selectedId, month);
   const { data: allSales } = useSales(selectedId, null);
@@ -86,6 +89,8 @@ export default function SalesPage() {
   const deleteSale = useDeleteSale();
 
   const total = (sales ?? []).reduce((sum, sale) => sum + sale.amount, 0);
+  const pageSize = 10;
+  const pagedSales = (sales ?? []).slice((page - 1) * pageSize, page * pageSize);
 
   const purchaserSuggestions = useMemo(() => {
     const counts = new Map<string, number>();
@@ -156,16 +161,16 @@ export default function SalesPage() {
             <table className="ledger">
               <thead>
                 <tr>
-                  <th scope="col">Date</th>
-                  <th scope="col">Vegetable</th>
-                  <th scope="col" className="text-right">Quantity</th>
-                  <th scope="col" className="text-right">Amount (₱)</th>
-                  <th scope="col">Purchaser</th>
-                  <th scope="col"><span className="sr-only">Actions</span></th>
+                  <th scope="col" className="w-[12%]">Date</th>
+                  <th scope="col" className="w-[20%]">Vegetable</th>
+                  <th scope="col" className="w-[14%] text-right">Quantity</th>
+                  <th scope="col" className="w-[16%] text-right">Amount (₱)</th>
+                  <th scope="col" className="w-[24%]">Purchaser</th>
+                  <th scope="col" className="w-[14%]"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
-                {sales.map((sale) => (
+                {pagedSales.map((sale) => (
                   <tr key={sale.id} className="group">
                     <td className="whitespace-nowrap">{shortDate(sale.sale_date)}</td>
                     <td>
@@ -204,8 +209,8 @@ export default function SalesPage() {
               </tbody>
               <tfoot>
                 <tr className="totals">
-                  <td colSpan={3}>Total</td>
-                  <td className="num">{peso(total)}</td>
+                  <td colSpan={3} className="text-left">Total</td>
+                  <td className="num w-[16%]">{peso(total)}</td>
                   <td colSpan={2} />
                 </tr>
               </tfoot>
@@ -214,7 +219,7 @@ export default function SalesPage() {
 
           {/* Phones: each row becomes a two-line block */}
           <ul className="sm:hidden">
-            {sales.map((sale) => (
+            {pagedSales.map((sale) => (
               <li key={sale.id} className="border-b border-rule py-3">
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="font-medium">
@@ -261,6 +266,12 @@ export default function SalesPage() {
               <p className="num">{peso(total)}</p>
             </li>
           </ul>
+          <Pagination
+            page={page}
+            pageSize={pageSize}
+            total={sales?.length ?? 0}
+            onPageChange={setPage}
+          />
         </>
       )}
 

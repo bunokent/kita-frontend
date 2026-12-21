@@ -16,6 +16,7 @@ import { Button } from "../components/ui/Button";
 import { Field, Input } from "../components/ui/Field";
 import { Modal } from "../components/ui/Modal";
 import { Badge } from "../components/ui/Badge";
+import { Pagination } from "../components/Pagination";
 import type { SchoolYear } from "../types/api";
 
 const yearSchema = z.object({
@@ -34,6 +35,8 @@ export default function SchoolYearsPage() {
   const { data: years, isLoading, isError } = useSchoolYearsQuery();
   const [addOpen, setAddOpen] = useState(false);
   const [editing, setEditing] = useState<SchoolYear | null>(null);
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
   const { showToast } = useToast();
   const activateYear = useActivateSchoolYear();
 
@@ -70,7 +73,7 @@ export default function SchoolYearsPage() {
               </tr>
             </thead>
             <tbody>
-              {years.map((year) => (
+              {(years ?? []).slice((page - 1) * pageSize, page * pageSize).map((year) => (
                 <tr key={year.id}>
                   <td className="font-medium">S.Y. {year.label}</td>
                   <td className="num">{peso(year.beginning_balance)}</td>
@@ -110,6 +113,12 @@ export default function SchoolYearsPage() {
               ))}
             </tbody>
           </table>
+          <Pagination
+            page={page}
+            pageSize={pageSize}
+            total={years?.length ?? 0}
+            onPageChange={setPage}
+          />
         </div>
       )}
 

@@ -12,6 +12,7 @@ import { longDate, peso, plainAmount, shortDate } from "../lib/format";
 import { PrintHeader } from "../components/PrintHeader";
 import { Button } from "../components/ui/Button";
 import { STATUS_LABELS } from "../components/Stake";
+import { Pagination } from "../components/Pagination";
 import type { Person } from "../types/api";
 
 const TABS = [
@@ -154,6 +155,8 @@ function ReportError() {
 
 function SummaryReport({ schoolYearId, schoolYear }: ReportProps) {
   const { data: report, isLoading, isError } = useSummary(schoolYearId);
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
   if (isLoading) return <p className="text-ink-soft">Loading…</p>;
   if (isError || !report) return <ReportError />;
@@ -175,7 +178,7 @@ function SummaryReport({ schoolYearId, schoolYear }: ReportProps) {
           </tr>
         </thead>
         <tbody>
-          {report.rows.map((row, index) => (
+          {report.rows.slice((page - 1) * pageSize, page * pageSize).map((row, index) => (
             <tr key={index}>
               <td className="whitespace-nowrap">
                 {row.date ? shortDate(row.date) : ""}
@@ -210,6 +213,12 @@ function SummaryReport({ schoolYearId, schoolYear }: ReportProps) {
           </tr>
         </tfoot>
       </table>
+      <Pagination
+        page={page}
+        pageSize={pageSize}
+        total={report.rows.length}
+        onPageChange={setPage}
+      />
 
       <SignatureBlock
         preparedBy={report.prepared_by}
@@ -252,6 +261,8 @@ function SignatureBlock({
 
 function MonthlyIncomeReport({ schoolYearId, schoolYear }: ReportProps) {
   const { data: report, isLoading, isError } = useMonthlyIncome(schoolYearId);
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
   if (isLoading) return <p className="text-ink-soft">Loading…</p>;
   if (isError || !report) return <ReportError />;
@@ -269,7 +280,7 @@ function MonthlyIncomeReport({ schoolYearId, schoolYear }: ReportProps) {
           </tr>
         </thead>
         <tbody>
-          {report.months.map((month) => (
+          {report.months.slice((page - 1) * pageSize, page * pageSize).map((month) => (
             <tr key={month.month}>
               <td>{month.label}</td>
               <td className="num text-pechay">{plainAmount(month.total)}</td>
@@ -285,6 +296,12 @@ function MonthlyIncomeReport({ schoolYearId, schoolYear }: ReportProps) {
           </tr>
         </tfoot>
       </table>
+      <Pagination
+        page={page}
+        pageSize={pageSize}
+        total={report.months.length}
+        onPageChange={setPage}
+      />
 
       <p className="mt-6 text-step-0">{report.note}</p>
     </section>
@@ -295,6 +312,8 @@ function MonthlyIncomeReport({ schoolYearId, schoolYear }: ReportProps) {
 
 function SalesByVegetableReport({ schoolYearId, schoolYear }: ReportProps) {
   const { data: report, isLoading, isError } = useSalesByVegetable(schoolYearId);
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
   if (isLoading) return <p className="text-ink-soft">Loading…</p>;
   if (isError || !report) return <ReportError />;
@@ -323,7 +342,7 @@ function SalesByVegetableReport({ schoolYearId, schoolYear }: ReportProps) {
           </tr>
         </thead>
         <tbody>
-          {report.items.map((item, index) => (
+          {report.items.slice((page - 1) * pageSize, page * pageSize).map((item, index) => (
             <tr key={index}>
               <td>{item.vegetable_name}</td>
               <td>{item.unit_abbreviation}</td>
@@ -344,6 +363,12 @@ function SalesByVegetableReport({ schoolYearId, schoolYear }: ReportProps) {
           </tr>
         </tfoot>
       </table>
+      <Pagination
+        page={page}
+        pageSize={pageSize}
+        total={report.items.length}
+        onPageChange={setPage}
+      />
     </section>
   );
 }
@@ -352,6 +377,8 @@ function SalesByVegetableReport({ schoolYearId, schoolYear }: ReportProps) {
 
 function PlantingStatusReport({ schoolYearId, schoolYear }: ReportProps) {
   const { data: report, isLoading, isError } = usePlantingStatus(schoolYearId, true);
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
   if (isLoading) return <p className="text-ink-soft">Loading…</p>;
   if (isError || !report) return <ReportError />;
@@ -391,7 +418,7 @@ function PlantingStatusReport({ schoolYearId, schoolYear }: ReportProps) {
             </tr>
           </thead>
           <tbody>
-            {report.items.map((item) => (
+            {report.items.slice((page - 1) * pageSize, page * pageSize).map((item) => (
               <tr key={item.id}>
                 <td>{item.vegetable_name}</td>
                 <td>{item.location ?? ""}</td>
@@ -405,6 +432,14 @@ function PlantingStatusReport({ schoolYearId, schoolYear }: ReportProps) {
             ))}
           </tbody>
         </table>
+      )}
+      {report.items.length > 0 && (
+        <Pagination
+          page={page}
+          pageSize={pageSize}
+          total={report.items.length}
+          onPageChange={setPage}
+        />
       )}
     </section>
   );

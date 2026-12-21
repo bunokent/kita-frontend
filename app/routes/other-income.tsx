@@ -18,6 +18,7 @@ import { Field, Input } from "../components/ui/Field";
 import { Modal } from "../components/ui/Modal";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/ui/EmptyState";
+import { Pagination } from "../components/Pagination";
 import type { OtherIncome } from "../types/api";
 
 const incomeSchema = z.object({
@@ -39,10 +40,13 @@ export default function OtherIncomePage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<OtherIncome | null>(null);
   const [deleting, setDeleting] = useState<OtherIncome | null>(null);
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
   const { showToast } = useToast();
   const deleteIncome = useDeleteOtherIncome();
 
   const total = (incomes ?? []).reduce((sum, income) => sum + income.amount, 0);
+  const pagedIncomes = (incomes ?? []).slice((page - 1) * pageSize, page * pageSize);
 
   // Particulars suggests earlier entries, e.g. "Bank interest".
   const particularsSuggestions = useMemo(() => {
@@ -95,14 +99,14 @@ export default function OtherIncomePage() {
           <table className="ledger">
             <thead>
               <tr>
-                <th scope="col">Date</th>
-                <th scope="col">Particulars</th>
-                <th scope="col" className="text-right">Amount (₱)</th>
-                <th scope="col"><span className="sr-only">Actions</span></th>
+                <th scope="col" className="w-[16%]">Date</th>
+                <th scope="col" className="w-[46%]">Particulars</th>
+                <th scope="col" className="w-[22%] text-right">Amount (₱)</th>
+                <th scope="col" className="w-[16%]"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
-              {incomes.map((income) => (
+              {pagedIncomes.map((income) => (
                 <tr key={income.id}>
                   <td className="whitespace-nowrap">{shortDate(income.income_date)}</td>
                   <td>
@@ -143,6 +147,12 @@ export default function OtherIncomePage() {
               </tr>
             </tfoot>
           </table>
+          <Pagination
+            page={page}
+            pageSize={pageSize}
+            total={incomes?.length ?? 0}
+            onPageChange={setPage}
+          />
         </div>
       )}
 

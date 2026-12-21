@@ -135,10 +135,10 @@ export default function DashboardPage() {
             <table className="ledger">
               <thead>
                 <tr>
-                  <th scope="col">Date</th>
-                  <th scope="col">Particulars</th>
-                  <th scope="col" className="text-right">Income</th>
-                  <th scope="col" className="text-right">Expenses</th>
+                  <th scope="col" className="w-[16%]">Date</th>
+                  <th scope="col" className="w-[44%]">Particulars</th>
+                  <th scope="col" className="w-[20%] text-right">Income</th>
+                  <th scope="col" className="w-[20%] text-right">Expenses</th>
                 </tr>
               </thead>
               <tbody>
@@ -146,10 +146,10 @@ export default function DashboardPage() {
                   <tr key={index}>
                     <td className="whitespace-nowrap">{shortDate(entry.date)}</td>
                     <td>{entry.particulars}</td>
-                    <td className="num text-pechay">
+                    <td className="num w-[20%] whitespace-nowrap text-pechay">
                       {entry.income !== null ? peso(entry.income) : ""}
                     </td>
-                    <td className="num text-sili">
+                    <td className="num w-[20%] whitespace-nowrap text-sili">
                       {entry.expense !== null ? `−${peso(entry.expense)}` : ""}
                     </td>
                   </tr>
