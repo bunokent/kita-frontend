@@ -11,6 +11,7 @@ export default [
     route("other-income", "routes/other-income.tsx"),
     route("expenses", "routes/expenses.tsx"),
     route("plantings", "routes/plantings.tsx"),
+    route("vegetables", "routes/vegetables.tsx"),
     route("reports", "routes/reports.tsx"),
     route("school-years", "routes/school-years.tsx"),
     route("settings", "routes/settings.tsx"),

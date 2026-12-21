@@ -87,6 +87,23 @@ export function useCreateVegetable() {
   });
 }
 
+export function useUpdateVegetable() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, name }: { id: number; name: string }) =>
+      (await api.put<Vegetable>(`/vegetables/${id}`, { name })).data,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["vegetables"] }),
+  });
+}
+
+export function useDeleteVegetable() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => api.delete(`/vegetables/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["vegetables"] }),
+  });
+}
+
 // --- Transactions ---
 
 export function useSales(schoolYearId: number | null, month: string | null) {

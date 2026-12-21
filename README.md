@@ -18,12 +18,18 @@
 
 > **A personal project, made with care.** KITA was created for my mother, who serves as a Gulayan sa Paaralan Program (GPP) Coordinator at her school. It is intended to make everyday garden records easier to organize, review, and present—from planting progress to school-year income and expenses.
 
+<p align="center">
+  <img src="assets/preview.png" width="720" alt="KITA application preview" />
+</p>
+
 KITA is an independent project for school garden coordination. It is not an official government or Department of Education system.
 
 ## What it does
 
 - Brings school-year balances, garden activity, and financial summaries into one dashboard.
 - Records vegetable sales, other income, expenses, and planting progress.
+- Manages the vegetable reference list with times planted, date created, and edit/delete actions (used vegetables are protected).
+- Manages the vegetable reference list used by the sales and planting forms, with a paginated ledger and quick-add.
 - Keeps computed totals derived from ledger entries rather than stored separately.
 - Supports harvesting-only sales entry and notes for failed plantings.
 - Provides paginated ledgers and branded, print-ready reports and exports.

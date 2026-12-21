@@ -24,6 +24,8 @@ const queryClient = new QueryClient({
 });
 
 export const links: Route.LinksFunction = () => [
+  { rel: "icon", type: "image/svg+xml", href: "/kita-logo.svg" },
+  { rel: "apple-touch-icon", href: "/kita-logo.svg" },
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
   {
     rel: "preconnect",

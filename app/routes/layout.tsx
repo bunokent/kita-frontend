@@ -8,6 +8,7 @@ import {
 } from "react-router";
 import {
   CalendarDays,
+  Carrot,
   ChevronDown,
   Coins,
   FileText,
@@ -56,6 +57,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { to: "/app/other-income", label: "Other income", icon: Coins },
       { to: "/app/expenses", label: "Expenses", icon: Receipt, bottom: true },
       { to: "/app/plantings", label: "Plantings", icon: Sprout, bottom: true },
+      { to: "/app/vegetables", label: "Vegetables", icon: Carrot },
     ],
   },
   {
@@ -290,7 +292,7 @@ function Shell({ username, displayName, moreOpen, setMoreOpen, onLogout }: Shell
         </button>
       </nav>
 
-      {/* More sheet: Balance, Other income, School Year, Settings */}
+      {/* More sheet: Balance, Other income, Vegetables, School Year, Settings */}
       {moreOpen && (
         <>
           <div
