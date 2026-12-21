@@ -68,8 +68,16 @@ export function ProfileMenu({ username, displayName, online, onLogout }: Profile
         aria-label={`Account menu for ${profileName}, ${online ? "online" : "offline"}`}
         data-connection={online ? "online" : "offline"}
         onClick={() => setOpen((value) => !value)}
-        className={`flex min-h-10 items-center gap-2 rounded-full p-0.5 text-left transition-colors hover:bg-pechay-tint/50 sm:gap-2.5 sm:border sm:border-rule sm:bg-surface sm:py-1 sm:pl-1 sm:pr-2.5 sm:hover:border-pechay/25 sm:hover:bg-surface ${
-          open ? "sm:border-pechay/30 sm:bg-surface" : ""
+        className={`flex min-h-10 items-center gap-2 rounded-full border border-transparent p-0.5 text-left transition-colors hover:bg-pechay-tint/50 sm:gap-2.5 sm:border sm:border-rule sm:bg-surface sm:py-1 sm:pl-1 sm:pr-2.5 sm:hover:border-pechay/25 sm:hover:bg-surface ${
+          online
+            ? "sm:border-rule"
+            : "border-[#9a5f14] ring-2 ring-[#9a5f14]/30 sm:border-[#9a5f14]"
+        } ${
+          open
+            ? online
+              ? "sm:border-pechay/30 sm:bg-surface"
+              : "border-[#9a5f14] ring-2 ring-[#9a5f14]/30 sm:border-[#9a5f14]"
+            : ""
         }`}
       >
         <span className="relative inline-flex">

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 
 const INTERNET_CHECK_URL = "https://connectivitycheck.gstatic.com/generate_204";
-const CHECK_INTERVAL_MS = 15_000;
-const CHECK_TIMEOUT_MS = 4_000;
+const CHECK_INTERVAL_MS = 3_000;
+const CHECK_TIMEOUT_MS = 2_000;
 
 /**
  * Checks actual internet reachability rather than trusting `navigator.onLine`,

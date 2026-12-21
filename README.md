@@ -104,7 +104,7 @@ The React Router production build is written to `build/`. The included Dockerfil
 | --- | --- | --- | --- |
 | `VITE_API_URL` | No | `http://localhost:5081/api` | Base URL for the KITA backend API |
 
-The committed [`.env.example`](.env.example) contains the local default. `.env` is ignored by Git. The online/offline indicator combines browser network events with a small periodic reachability check to Google's public connectivity-check endpoint; the check sends no application data.
+The committed [`.env.example`](.env.example) contains the local default. `.env` is ignored by Git. The online/offline indicator combines browser network events with a lightweight reachability check to Google's public connectivity-check endpoint every three seconds; the check sends no application data and times out after two seconds.
 
 ## Repository notes
 
