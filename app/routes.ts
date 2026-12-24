@@ -4,6 +4,8 @@ export default [
   index("routes/home.tsx"),
   route("welcome", "routes/landing.tsx"),
   route("login", "routes/login.tsx"),
+  route("forgot-password", "routes/forgot-password.tsx"),
+  route("reset-password", "routes/reset-password.tsx"),
   route("/app", "routes/layout.tsx", [
     index("routes/dashboard.tsx"),
     route("balance", "routes/balance.tsx"),

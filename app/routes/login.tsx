@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
-import { ChevronLeft, Eye, EyeOff } from "lucide-react";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
+import { ChevronLeft, Eye, EyeOff, MailCheck } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { errorMessage } from "../lib/api";
 import { Button } from "../components/ui/Button";
@@ -15,10 +15,12 @@ import {
 } from "../components/PrintHeader";
 
 export default function LoginPage() {
-  const { username, ready, login } = useAuth();
+  const { email, ready, login } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const justReset = searchParams.get("reset") === "1";
 
-  const [user, setUser] = useState("");
+  const [emailInput, setEmailInput] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +34,7 @@ export default function LoginPage() {
     );
   }
 
-  if (username) {
+  if (email) {
     return <Navigate to="/app" replace />;
   }
 
@@ -41,11 +43,11 @@ export default function LoginPage() {
     setError(null);
     setBusy(true);
     try {
-      await login(user, password);
+      await login(emailInput, password);
       navigate("/app", { replace: true });
     } catch (err) {
       setError(
-        errorMessage(err, "Could not sign in. Check your username and password."),
+        errorMessage(err, "Could not sign in. Check your email and password."),
       );
     } finally {
       setBusy(false);
@@ -102,13 +104,22 @@ export default function LoginPage() {
               Use your school account to open the garden ledger.
             </p>
 
+            {justReset && (
+              <div className="mt-5 flex items-start gap-2.5 rounded-control border border-pechay/20 bg-pechay-tint px-3.5 py-3 text-sm leading-snug text-pechay">
+                <MailCheck size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <span>Your password has been changed. Sign in with your new password.</span>
+              </div>
+            )}
+
             <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-5">
-              <Field label="Username" htmlFor="username">
+              <Field label="Email" htmlFor="email">
                 <Input
-                  id="username"
-                  value={user}
-                  onChange={(event) => setUser(event.target.value)}
-                  autoComplete="username"
+                  id="email"
+                  type="email"
+                  value={emailInput}
+                  onChange={(event) => setEmailInput(event.target.value)}
+                  autoComplete="email"
+                  inputMode="email"
                   required
                 />
               </Field>
@@ -145,6 +156,15 @@ export default function LoginPage() {
               <Button type="submit" disabled={busy} className="min-h-12 w-full">
                 {busy ? "Signing in…" : "Sign in"}
               </Button>
+
+              <div className="-mt-1 text-right">
+                <Link
+                  to="/forgot-password"
+                  className="text-sm font-medium text-ink-soft transition-colors hover:text-pechay"
+                >
+                  Forgot password?
+                </Link>
+              </div>
             </form>
 
             <Link

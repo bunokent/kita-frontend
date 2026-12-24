@@ -19,10 +19,6 @@ const nameSchema = z.object({
   display_name: z.string().trim().max(100, "Name must be 100 characters or less."),
 });
 
-const usernameSchema = z.object({
-  username: z.string().trim().min(3, "Username must be 3 to 100 characters.").max(100, "Username must be 3 to 100 characters."),
-});
-
 const passwordSchema = z.object({
   current_password: z.string().min(1, "Current password is required."),
   new_password: z.string().min(8, "New password must be at least 8 characters."),
@@ -33,7 +29,7 @@ const passwordSchema = z.object({
 });
 
 export default function SettingsPage() {
-  const { username, setDisplayName } = useAuth();
+  const { setDisplayName } = useAuth();
   const { showToast } = useToast();
   const [profile, setProfile] = useState<MeResponse | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
@@ -51,7 +47,7 @@ export default function SettingsPage() {
     <div className="flex max-w-3xl flex-col gap-6">
       <PageHeader
         title="Settings"
-        description="Manage how your name appears on reports and how you sign in to KITA."
+        description="Manage your display name, sign-in email, and password."
       />
 
       {loadingProfile ? (
@@ -77,26 +73,12 @@ export default function SettingsPage() {
 
           <AccountSection
             icon={AtSign}
-            title="Username"
-            description={
-              <>
-                The username you use to sign in. Current username:{" "}
-                <span className="font-medium text-ink">
-                  {profile?.username ?? username}
-                </span>
-                .
-              </>
-            }
+            title="Sign-in email"
+            description="The email address you use to sign in and to reset your password."
           >
-            <UsernameForm
-              initialUsername={profile?.username ?? username ?? ""}
-              onSaved={(nextUsername) => {
-                setProfile((current) =>
-                  current ? { ...current, username: nextUsername } : current,
-                );
-                showToast("Username updated");
-              }}
-            />
+            <p className="min-h-11 rounded-control border border-rule bg-paper px-3.5 py-2.5 text-[15px] font-medium text-ink">
+              {profile?.email ?? "—"}
+            </p>
           </AccountSection>
 
           <AccountSection
@@ -190,63 +172,6 @@ function DisplayNameForm({
       <div>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? "Saving…" : "Save name"}
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-function UsernameForm({
-  initialUsername,
-  onSaved,
-}: {
-  initialUsername: string;
-  onSaved: (username: string) => void;
-}) {
-  const [error, setError] = useState<string | null>(null);
-  const [fieldError, setFieldError] = useState<string | undefined>();
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<{ username: string }>({
-    resolver: zodResolver(usernameSchema),
-    defaultValues: { username: initialUsername },
-  });
-
-  return (
-    <form
-      onSubmit={handleSubmit(async (data) => {
-        setError(null);
-        setFieldError(undefined);
-        try {
-          const { data: me } = await api.put<MeResponse>("/auth/username", {
-            username: data.username,
-          });
-          onSaved(me.username);
-        } catch (err) {
-          setFieldError(fieldErrors(err).username);
-          setError(errorMessage(err, "Could not update the username."));
-        }
-      })}
-      className="flex max-w-md flex-col gap-4"
-    >
-      <Field
-        label="Username"
-        htmlFor="account_username"
-        hint="3 to 100 characters."
-        error={errors.username?.message ?? fieldError}
-      >
-        <Input
-          id="account_username"
-          autoComplete="username"
-          {...register("username")}
-        />
-      </Field>
-      {error && <ErrorAlert>{error}</ErrorAlert>}
-      <div>
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Saving…" : "Save username"}
         </Button>
       </div>
     </form>

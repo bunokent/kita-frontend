@@ -11,18 +11,18 @@ import { api, getToken, setToken } from "./api";
 import type { LoginResponse, MeResponse } from "../types/api";
 
 interface AuthContextValue {
-  username: string | null;
+  email: string | null;
   displayName: string | null;
   setDisplayName: (displayName: string | null) => void;
   ready: boolean;
-  login: (username: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
   logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [username, setUsername] = useState<string | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
@@ -38,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const { data } = await api.get<MeResponse>("/auth/me");
         if (!cancelled) {
-          setUsername(data.username);
+          setEmail(data.email);
           setDisplayName(data.display_name ?? null);
         }
       } catch {
@@ -56,13 +56,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const login = useCallback(async (user: string, password: string) => {
+  const login = useCallback(async (userEmail: string, password: string) => {
     const { data } = await api.post<LoginResponse>("/auth/login", {
-      username: user,
+      email: userEmail,
       password,
     });
     setToken(data.token);
-    setUsername(data.username);
+    setEmail(data.email);
     try {
       const { data: profile } = await api.get<MeResponse>("/auth/me");
       setDisplayName(profile.display_name ?? null);
@@ -77,20 +77,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     setToken(null);
-    setUsername(null);
+    setEmail(null);
     setDisplayName(null);
   }, []);
 
   const value = useMemo(
     () => ({
-      username,
+      email,
       displayName,
       setDisplayName: updateDisplayName,
       ready,
       login,
       logout,
     }),
-    [username, displayName, updateDisplayName, ready, login, logout],
+    [email, displayName, updateDisplayName, ready, login, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

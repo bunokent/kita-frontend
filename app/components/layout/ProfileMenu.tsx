@@ -4,7 +4,7 @@ import { ChevronDown, LogOut } from "lucide-react";
 import { DriedLeafMark, FreshLeafMark, LeafBadge } from "./LeafMark";
 
 interface ProfileMenuProps {
-  username: string;
+  email: string;
   displayName: string | null;
   online: boolean;
   onLogout: () => void;
@@ -15,13 +15,13 @@ interface ProfileMenuProps {
  * and opens a small menu with the signed-in name, the online/offline reading,
  * and the single action that ends the session.
  */
-export function ProfileMenu({ username, displayName, online, onLogout }: ProfileMenuProps) {
+export function ProfileMenu({ email, displayName, online, onLogout }: ProfileMenuProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const logoutRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
-  const profileName = displayName?.trim() || username;
+  const profileName = displayName?.trim() || email;
   const initial = profileName.trim().charAt(0).toUpperCase() || "K";
 
   useEffect(() => {
@@ -123,8 +123,8 @@ export function ProfileMenu({ username, displayName, online, onLogout }: Profile
                 {profileName}
               </p>
               <p className="mt-0.5 truncate text-xs text-ink-soft">
-                {displayName?.trim() && displayName.trim() !== username
-                  ? `@${username}`
+                {displayName?.trim() && displayName.trim() !== email
+                  ? email
                   : "Signed in"}
               </p>
             </div>

@@ -3,13 +3,13 @@
 
 export interface LoginResponse {
   token: string;
-  username: string;
+  email: string;
   role: string;
   expires_at: string;
 }
 
 export interface MeResponse {
-  username: string;
+  email: string;
   role: string;
   display_name?: string | null;
 }
