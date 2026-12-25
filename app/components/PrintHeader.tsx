@@ -15,7 +15,7 @@ export function PrintHeader({ title, schoolYear }: PrintHeaderProps) {
     <header className="mb-6 border-b-2 border-ink pb-4">
       <div className="grid grid-cols-[44px_1fr_44px] items-center gap-3 sm:grid-cols-[64px_1fr_64px]">
         <img
-          src="/assets/pcpgmhs.jpg"
+          src="/pcpgmhs.jpg"
           alt="President Carlos P. Garcia Memorial High School seal"
           className="h-11 w-11 rounded-full object-cover sm:h-16 sm:w-16"
         />

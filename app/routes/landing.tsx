@@ -273,7 +273,7 @@ export default function LandingPage() {
             <div className="hero-eyebrow flex items-center gap-4">
               <span className="school-seal-wrap flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-surface p-1 shadow-sm ring-1 ring-rule sm:h-[4.5rem] sm:w-[4.5rem]">
                 <img
-                  src="/assets/pcpgmhs.jpg"
+                  src="/pcpgmhs.jpg"
                   alt="President Carlos P. Garcia Memorial High School seal"
                   className="school-seal h-full w-full rounded-full object-cover"
                 />

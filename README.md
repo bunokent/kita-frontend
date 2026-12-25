@@ -19,7 +19,7 @@
 > **A personal project, made with care.** I built KITA for my mom, who serves as a Gulayan sa Paaralan Program (GPP) Coordinator at her school. It is intended to make everyday garden records easier to organize, review, and present—from planting progress to school-year income and expenses.
 
 <p align="center">
-  <img src="assets/preview.png" width="720" alt="KITA application preview" />
+  <img src="public/preview.png" width="720" alt="KITA application preview" />
 </p>
 
 KITA is an independent project for school garden coordination. It is not an official government or Department of Education system.
