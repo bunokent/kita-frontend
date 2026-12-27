@@ -384,6 +384,55 @@
   }
 }
 
+/* --- App scroll regions: thin, quiet scrollbars --- */
+
+/* The dashboard/content scroller: a slim ink-soft thumb on paper. */
+.app-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(93 107 95 / 0.32) transparent;
+}
+
+.app-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.app-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.app-scroll::-webkit-scrollbar-thumb {
+  background: rgb(93 107 95 / 0.32);
+  border-radius: 9999px;
+}
+
+.app-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgb(93 107 95 / 0.5);
+}
+
+/* The dark sidebar's own scroller: a barely-there white hairline. */
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.22) transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.22);
+  border-radius: 9999px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgb(255 255 255 / 0.35);
+}
+
 /* --- Printing (reports): black ink on white, A4 portrait --- */
 
 @page {
@@ -399,6 +448,11 @@
     display: none !important;
   }
 
+  main {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
   body {
     background: white;
     color: black;
@@ -410,6 +464,11 @@
     max-width: none !important;
     padding: 0 !important;
     background: white !important;
+    /* The app shell locks height on screen so the content area scrolls;
+       printing needs the whole document to flow on the page instead. */
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
   }
 
   .print-plain {

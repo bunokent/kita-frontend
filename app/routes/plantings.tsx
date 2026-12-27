@@ -3,7 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Link } from "react-router";
-import { Eye, Pencil, Plus, Split, Trash2 } from "lucide-react";
+import { ChevronDown, Eye, Pencil, Plus, Split, Trash2 } from "lucide-react";
 import { useSchoolYear } from "../lib/school-year";
 import {
   useCreatePlanting,
@@ -39,6 +39,28 @@ const PLANTING_UNITS = [
   { value: "pc", label: "pc (piece)" },
   { value: "plot", label: "plot" },
 ] as const;
+
+/** Month names for the planted-date filter, keyed by their zero-padded number. */
+const MONTH_LABELS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+type StatusFilter = PlantingStatus | "all";
+
+/** Filter-bar selects wear the same uniform as the header's year picker. */
+const FILTER_SELECT_CLASS =
+  "min-h-10 appearance-none rounded-control border border-rule bg-surface pl-3 pr-8 text-sm font-medium text-ink transition-colors focus:border-pechay focus:outline-none focus:ring-2 focus:ring-pechay/15";
 
 /**
  * Add/edit form fields only. Status is never chosen here: a new planting is
@@ -78,31 +100,65 @@ export default function PlantingsPage() {
   const [deleting, setDeleting] = useState<Planting | null>(null);
   const [moving, setMoving] = useState<Planting | null>(null);
   const [page, setPage] = useState(1);
+  const [yearFilter, setYearFilter] = useState("all");
+  const [monthFilter, setMonthFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const pageSize = 10;
   const { showToast } = useToast();
 
   const deletePlanting = useDeletePlanting();
   const hasAny = (plantings?.length ?? 0) > 0;
-  const pageCount = Math.max(1, Math.ceil((plantings?.length ?? 0) / pageSize));
+
+  // Year options come from the data itself: only years a planting actually
+  // sits in are offered, sorted oldest first.
+  const filterYears = useMemo(() => {
+    const years = new Set<string>();
+    for (const planting of plantings ?? []) {
+      years.add(planting.planted_on.slice(0, 4));
+    }
+    return [...years].sort();
+  }, [plantings]);
+
+  const filteredPlantings = useMemo(
+    () =>
+      (plantings ?? []).filter((planting) => {
+        if (
+          yearFilter !== "all" &&
+          !planting.planted_on.startsWith(`${yearFilter}-`)
+        ) {
+          return false;
+        }
+        if (
+          monthFilter !== "all" &&
+          planting.planted_on.slice(5, 7) !== monthFilter
+        ) {
+          return false;
+        }
+        if (statusFilter !== "all" && planting.status !== statusFilter) {
+          return false;
+        }
+        return true;
+      }),
+    [plantings, yearFilter, monthFilter, statusFilter],
+  );
+
+  const filtersActive =
+    yearFilter !== "all" || monthFilter !== "all" || statusFilter !== "all";
+  const matchCount = filteredPlantings.length;
+
+  const pageCount = Math.max(1, Math.ceil(matchCount / pageSize));
   const safePage = Math.min(page, pageCount);
-  const pagedPlantings = (plantings ?? []).slice(
+  const pagedPlantings = filteredPlantings.slice(
     (safePage - 1) * pageSize,
     safePage * pageSize,
   );
 
-  const counts = useMemo(() => {
-    const next: Record<PlantingStatus, number> = {
-      planted: 0,
-      growing: 0,
-      harvesting: 0,
-      finished: 0,
-      failed: 0,
-    };
-    for (const planting of plantings ?? []) {
-      next[planting.status] += 1;
-    }
-    return next;
-  }, [plantings]);
+  function clearFilters() {
+    setYearFilter("all");
+    setMonthFilter("all");
+    setStatusFilter("all");
+    setPage(1);
+  }
 
   function openAdd() {
     setEditing(null);
@@ -149,27 +205,113 @@ export default function PlantingsPage() {
 
       {plantings && hasAny && (
         <>
+          {/* Filters sit where the status tally used to: the planted date's
+              year and month, plus the planting's current stage. */}
           <section
-            aria-label="Planting counts by status"
-            className="flex flex-wrap items-center gap-2 rounded-sheet border border-rule bg-surface px-4 py-3"
+            aria-label="Filter plantings"
+            className="flex flex-wrap items-end gap-x-3 gap-y-2.5 px-1"
           >
-            <span className="mr-1 text-sm font-medium text-ink-soft">
-              By status
-            </span>
-            {STATUS_ORDER.map((status) => (
-              <Badge
-                key={status}
-                tone={STATUS_TONES[status]}
-                className="gap-2 px-3 py-1.5"
-              >
-                {STATUS_LABELS[status]}
-                <span className="font-bold tabular-nums">
-                  {counts[status]}
-                </span>
-              </Badge>
-            ))}
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-medium text-ink-soft">Year</span>
+              <span className="relative">
+                <select
+                  value={yearFilter}
+                  onChange={(event) => {
+                    setYearFilter(event.target.value);
+                    setPage(1);
+                  }}
+                  className={FILTER_SELECT_CLASS}
+                >
+                  <option value="all">All years</option>
+                  {filterYears.map((year) => (
+                    <option key={year} value={year}>
+                      {year}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  size={15}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-soft"
+                />
+              </span>
+            </label>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-medium text-ink-soft">Month</span>
+              <span className="relative">
+                <select
+                  value={monthFilter}
+                  onChange={(event) => {
+                    setMonthFilter(event.target.value);
+                    setPage(1);
+                  }}
+                  className={FILTER_SELECT_CLASS}
+                >
+                  <option value="all">All months</option>
+                  {MONTH_LABELS.map((name, index) => {
+                    const value = String(index + 1).padStart(2, "0");
+                    return (
+                      <option key={value} value={value}>
+                        {name}
+                      </option>
+                    );
+                  })}
+                </select>
+                <ChevronDown
+                  size={15}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-soft"
+                />
+              </span>
+            </label>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-medium text-ink-soft">Status</span>
+              <span className="relative">
+                <select
+                  value={statusFilter}
+                  onChange={(event) => {
+                    setStatusFilter(event.target.value as StatusFilter);
+                    setPage(1);
+                  }}
+                  className={FILTER_SELECT_CLASS}
+                >
+                  <option value="all">All statuses</option>
+                  {STATUS_ORDER.map((status) => (
+                    <option key={status} value={status}>
+                      {STATUS_LABELS[status]}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  size={15}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-soft"
+                />
+              </span>
+            </label>
+
+            {filtersActive && (
+              <div className="ml-auto flex items-center gap-3 pb-0.5">
+                <p className="text-sm text-ink-soft">
+                  <span className="font-semibold tabular-nums text-ink">
+                    {matchCount}
+                  </span>{" "}
+                  of {plantings?.length ?? 0} shown
+                </p>
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="rounded-control px-2.5 py-1.5 text-sm font-semibold text-pechay transition-colors hover:bg-pechay-tint"
+                >
+                  Clear filters
+                </button>
+              </div>
+            )}
           </section>
 
+          {matchCount > 0 && (
           <section
             aria-label="Planting ledger"
             className="overflow-hidden rounded-sheet border border-rule bg-surface"
@@ -330,10 +472,22 @@ export default function PlantingsPage() {
             <Pagination
               page={safePage}
               pageSize={pageSize}
-              total={plantings.length}
+              total={matchCount}
               onPageChange={setPage}
             />
           </section>
+          )}
+
+          {matchCount === 0 && (
+            <EmptyState
+              message="No plantings match these filters."
+              action={
+                <Button variant="outline" onClick={clearFilters}>
+                  Clear filters
+                </Button>
+              }
+            />
+          )}
         </>
       )}
 

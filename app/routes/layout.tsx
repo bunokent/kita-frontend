@@ -10,6 +10,7 @@ import {
   CalendarDays,
   Carrot,
   ChevronDown,
+  ChevronsLeft,
   Coins,
   FileSignature,
   FileText,
@@ -121,10 +122,32 @@ interface ShellProps {
   onLogout: () => void;
 }
 
+const SIDEBAR_COLLAPSED_KEY = "kita:sidebar-collapsed";
+
 function Shell({ email, displayName, moreOpen, setMoreOpen, onLogout }: ShellProps) {
   const { years, selectedId, setSelectedId } = useSchoolYear();
   const online = useOnlineStatus();
   const location = useLocation();
+
+  // The desktop sidebar folds to an icon rail; the choice survives reloads.
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try {
+      return window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        SIDEBAR_COLLAPSED_KEY,
+        String(sidebarCollapsed),
+      );
+    } catch {
+      // Private mode or blocked storage: the toggle still works for this visit.
+    }
+  }, [sidebarCollapsed]);
 
   const bottomItems = ALL_ITEMS.filter((item) => item.bottom);
   const moreItems = ALL_ITEMS.filter((item) => !item.bottom);
@@ -148,37 +171,86 @@ function Shell({ email, displayName, moreOpen, setMoreOpen, onLogout }: ShellPro
   }, [moreOpen, setMoreOpen]);
 
   return (
-    <div className="app-frame flex min-h-screen bg-paper md:pl-[252px]">
+    <div
+      className={`app-frame flex min-h-screen bg-paper transition-[padding] duration-300 md:h-screen md:overflow-hidden ${
+        sidebarCollapsed ? "md:pl-[76px]" : "md:pl-[252px]"
+      }`}
+    >
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[252px] flex-col bg-pechay text-white md:flex">
-        <div className="shrink-0 px-5 pb-3 pt-4">
-          <NavLink to="/app" className="flex items-center gap-3">
+      <aside
+        className={`fixed inset-y-0 left-0 z-30 hidden flex-col bg-pechay text-white transition-[width] duration-300 md:flex ${
+          sidebarCollapsed ? "w-[76px]" : "w-[252px]"
+        }`}
+      >
+        {/* Fold/unfold control riding the sidebar's inner edge, level with
+            the logo; its chevrons swing around as the rail folds. */}
+        <button
+          type="button"
+          onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+          aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-expanded={!sidebarCollapsed}
+          title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          className="absolute -right-3 top-5 z-40 flex h-7 w-7 items-center justify-center rounded-full border border-rule bg-surface text-ink-soft shadow-[0_2px_10px_rgba(31,42,33,0.22)] transition-all duration-200 hover:scale-110 hover:text-pechay active:scale-95"
+        >
+          <ChevronsLeft
+            size={15}
+            aria-hidden="true"
+            className={`transition-transform duration-300 ease-out ${
+              sidebarCollapsed ? "rotate-180" : ""
+            }`}
+          />
+        </button>
+
+        <div
+          className={`shrink-0 pb-3 pt-4 transition-[padding] duration-300 ${
+            sidebarCollapsed ? "px-3" : "px-5"
+          }`}
+        >
+          <NavLink
+            to="/app"
+            className={`flex items-center gap-3 ${
+              sidebarCollapsed ? "justify-center" : ""
+            }`}
+          >
             <KitaLogo size={36} tone="light" />
-            <div>
-              <p className="font-display text-[1.35rem] font-bold leading-none tracking-tight">
-                KITA
-              </p>
-              <p className="mt-1 text-[11px] font-medium text-white/60">
-                Gulayan ng Paaralan
-              </p>
-            </div>
+            {!sidebarCollapsed && (
+              <div>
+                <p className="font-display text-[1.35rem] font-bold leading-none tracking-tight">
+                  KITA
+                </p>
+                <p className="mt-1 text-[11px] font-medium text-white/60">
+                  Gulayan ng Paaralan
+                </p>
+              </div>
+            )}
           </NavLink>
         </div>
 
-        <nav className="flex-1 overflow-hidden px-3 pb-3" aria-label="Main">
+        <nav
+          className={`sidebar-scroll flex-1 overflow-y-auto pb-3 transition-[padding] duration-300 ${
+            sidebarCollapsed ? "px-2" : "px-3"
+          }`}
+          aria-label="Main"
+        >
           {NAV_GROUPS.map((group) => (
             <div key={group.label} className="mb-3 last:mb-0">
-              <p className="px-3 pb-1 text-[11px] font-medium text-white/45">
-                {group.label}
-              </p>
+              {!sidebarCollapsed && (
+                <p className="px-3 pb-1 text-[11px] font-medium text-white/45">
+                  {group.label}
+                </p>
+              )}
               <div className="flex flex-col gap-0.5">
                 {group.items.map((item) => (
                   <NavLink
                     key={item.to}
                     to={item.to}
                     end={item.to === "/app"}
+                    title={sidebarCollapsed ? item.label : undefined}
+                    aria-label={sidebarCollapsed ? item.label : undefined}
                     className={({ isActive }) =>
-                      `flex min-h-10 items-center gap-3 rounded-control px-3 text-[15px] transition-colors ${
+                      `flex min-h-10 items-center gap-3 rounded-control text-[15px] transition-colors ${
+                        sidebarCollapsed ? "justify-center px-0" : "px-3"
+                      } ${
                         isActive
                           ? "bg-white font-semibold text-pechay"
                           : "text-white/80 hover:bg-white/10 hover:text-white"
@@ -186,7 +258,7 @@ function Shell({ email, displayName, moreOpen, setMoreOpen, onLogout }: ShellPro
                     }
                   >
                     <item.icon size={19} aria-hidden="true" />
-                    {item.label}
+                    {!sidebarCollapsed && item.label}
                   </NavLink>
                 ))}
               </div>
@@ -194,19 +266,28 @@ function Shell({ email, displayName, moreOpen, setMoreOpen, onLogout }: ShellPro
           ))}
         </nav>
 
-        <div className="shrink-0 border-t border-white/10 p-2.5">
-          <SidebarClock />
-        </div>
+        {!sidebarCollapsed && (
+          <div className="shrink-0 border-t border-white/10 p-2.5">
+            <SidebarClock />
+          </div>
+        )}
       </aside>
 
-      <div className="app-frame flex min-h-screen w-full flex-col">
+      <div className="app-frame flex min-h-screen w-full flex-col md:h-screen">
         {/* Header with the school year selector */}
         <header className="no-print sticky top-0 z-20 border-b border-rule/80 bg-paper/90 backdrop-blur">
           <div className="mx-auto flex h-16 w-full max-w-[1180px] items-center justify-between gap-3 px-4 md:px-8">
             <div className="min-w-0">
-              <p className="hidden truncate text-sm font-medium text-ink-soft md:block">
-                {SCHOOL_NAME}
-              </p>
+              <div className="hidden items-center gap-2.5 md:flex">
+                <img
+                  src="/pcpgmhs.jpg"
+                  alt="President Carlos P. Garcia Memorial High School seal"
+                  className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-rule"
+                />
+                <p className="truncate text-sm font-medium text-ink-soft">
+                  {SCHOOL_NAME}
+                </p>
+              </div>
               <NavLink
                 to="/app"
                 className="flex items-center gap-2 font-display text-xl font-bold tracking-tight text-ink md:hidden"
@@ -216,8 +297,8 @@ function Shell({ email, displayName, moreOpen, setMoreOpen, onLogout }: ShellPro
               </NavLink>
             </div>
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-              <label className="flex shrink-0 items-center gap-2.5">
-                <span className="hidden text-xs font-medium text-ink-soft min-[360px]:inline">
+              <label className="flex shrink-0 flex-col gap-1">
+                <span className="hidden text-[11px] font-medium text-ink-soft min-[360px]:inline">
                   School year
                 </span>
                 <span className="relative">
@@ -225,7 +306,7 @@ function Shell({ email, displayName, moreOpen, setMoreOpen, onLogout }: ShellPro
                     aria-label="School year"
                     value={selectedId ?? ""}
                     onChange={(event) => setSelectedId(Number(event.target.value))}
-                    className="min-h-10 appearance-none rounded-control border border-rule bg-surface pl-3 pr-8 text-sm font-medium text-ink transition-colors focus:border-pechay focus:outline-none focus:ring-2 focus:ring-pechay/15"
+                    className="min-h-8 appearance-none rounded-control border border-rule bg-surface pl-3 pr-8 text-sm font-medium text-ink transition-colors focus:border-pechay focus:outline-none focus:ring-2 focus:ring-pechay/15"
                   >
                     {years.map((year) => (
                       <option key={year.id} value={year.id}>
@@ -250,8 +331,12 @@ function Shell({ email, displayName, moreOpen, setMoreOpen, onLogout }: ShellPro
           </div>
         </header>
 
-        <main className="app-main mx-auto w-full max-w-[1180px] flex-1 px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-8">
-          <Outlet />
+        {/* On desktop the header and sidebar stay put while this region —
+            and every page inside it, dashboard included — scrolls. */}
+        <main className="app-scroll w-full flex-1 md:min-h-0 md:overflow-y-auto">
+          <div className="app-main mx-auto w-full max-w-[1180px] px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-8">
+            <Outlet />
+          </div>
         </main>
       </div>
 
