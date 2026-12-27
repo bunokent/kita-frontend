@@ -34,6 +34,7 @@ KITA is an independent project for school garden coordination. It is not an offi
 - Supports harvesting-only sales entry and notes for failed plantings.
 - Provides paginated ledgers and branded, print-ready reports with full-row views, plus Excel (.xlsx) and Word (.docx) exports styled as formal monochrome school forms. The NGP income report regenerates the hand-kept income ledger from recorded sales: every sale in date order with a "Monthly Total" row at each month boundary, a prepared-by signature block, and Word exports that carry the school letterhead (seal and KITA mark).
 - Two-factor sign-in: after entering the correct password, a 6-digit code is emailed and must be entered in a premium OTP input to complete the login. A security notification email is sent after each successful sign-in, showing device, browser, IP address, and timestamp.
+- Password changes verify identity first: clicking "Change password" emails a 6-digit code, and only after it verifies in a two-stage modal can a new password be set. The old current-password form is retired.
 - Offers a responsive interface designed for desktop, tablet, and mobile use.
 - Shows actual internet reachability in the profile status, including when Wi-Fi is connected without internet access.
 

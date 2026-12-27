@@ -3,11 +3,12 @@ import type { ReactNode } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { AtSign, Lock, User } from "lucide-react";
+import { AtSign, KeyRound, Lock, User } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { api, errorMessage, fieldErrors } from "../lib/api";
+import { api, errorMessage } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useToast } from "../components/Toast";
+import { ChangePasswordModal } from "../components/ChangePasswordModal";
 import { PageHeader } from "../components/PageHeader";
 import { Button } from "../components/ui/Button";
 import { Field, Input } from "../components/ui/Field";
@@ -19,20 +20,14 @@ const nameSchema = z.object({
   display_name: z.string().trim().max(100, "Name must be 100 characters or less."),
 });
 
-const passwordSchema = z.object({
-  current_password: z.string().min(1, "Current password is required."),
-  new_password: z.string().min(8, "New password must be at least 8 characters."),
-  confirm_password: z.string().min(8, "Confirm your new password."),
-}).refine((values) => values.new_password === values.confirm_password, {
-  message: "Passwords do not match.",
-  path: ["confirm_password"],
-});
-
 export default function SettingsPage() {
   const { setDisplayName } = useAuth();
   const { showToast } = useToast();
   const [profile, setProfile] = useState<MeResponse | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
+  const [requestingOtp, setRequestingOtp] = useState(false);
+  const [otpRequestError, setOtpRequestError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -42,6 +37,22 @@ export default function SettingsPage() {
       .finally(() => { if (!cancelled) setLoadingProfile(false); });
     return () => { cancelled = true; };
   }, []);
+
+  /** Sends the verification code, then opens the password-change modal. */
+  async function openChangePassword() {
+    setRequestingOtp(true);
+    setOtpRequestError(null);
+    try {
+      await api.post("/auth/password/request-otp");
+      setChangePasswordOpen(true);
+    } catch (err) {
+      setOtpRequestError(
+        errorMessage(err, "Could not send the verification code. Check your internet connection and try again."),
+      );
+    } finally {
+      setRequestingOtp(false);
+    }
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -86,11 +97,34 @@ export default function SettingsPage() {
           <AccountSection
             icon={Lock}
             title="Password"
-            description="Use at least 8 characters. You must enter your current password first."
+            description="Changing your password starts with a 6-digit code sent to your sign-in email. New passwords need at least 8 characters."
           >
-            <PasswordForm onSaved={() => showToast("Password updated")} />
+            <div className="flex flex-col gap-4">
+              {otpRequestError && <ErrorAlert>{otpRequestError}</ErrorAlert>}
+              <div>
+                <Button
+                  variant="outline"
+                  onClick={openChangePassword}
+                  disabled={requestingOtp}
+                >
+                  <KeyRound size={17} aria-hidden="true" />
+                  {requestingOtp ? "Sending code…" : "Change password"}
+                </Button>
+              </div>
+            </div>
           </AccountSection>
         </div>
+      )}
+
+      {changePasswordOpen && profile && (
+        <ChangePasswordModal
+          email={profile.email}
+          onClose={() => setChangePasswordOpen(false)}
+          onSaved={() => {
+            setChangePasswordOpen(false);
+            showToast("Password updated");
+          }}
+        />
       )}
     </div>
   );
@@ -184,80 +218,3 @@ function DisplayNameForm({
   );
 }
 
-function PasswordForm({ onSaved }: { onSaved: () => void }) {
-  const [error, setError] = useState<string | null>(null);
-  const [fieldError, setFieldError] = useState<string | undefined>();
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
-  } = useForm<z.infer<typeof passwordSchema>>({
-    resolver: zodResolver(passwordSchema),
-    defaultValues: { current_password: "", new_password: "", confirm_password: "" },
-  });
-
-  return (
-    <form
-      onSubmit={handleSubmit(async (data) => {
-        setError(null);
-        setFieldError(undefined);
-        try {
-          await api.put("/auth/password", {
-            current_password: data.current_password,
-            new_password: data.new_password,
-          });
-          reset();
-          onSaved();
-        } catch (err) {
-          setFieldError(fieldErrors(err).current_password);
-          setError(errorMessage(err, "Could not update the password."));
-        }
-      })}
-      className="flex max-w-md flex-col gap-4"
-    >
-      <Field
-        label="Current password"
-        htmlFor="current_password"
-        error={errors.current_password?.message ?? fieldError}
-      >
-        <Input
-          id="current_password"
-          type="password"
-          autoComplete="current-password"
-          {...register("current_password")}
-        />
-      </Field>
-      <Field
-        label="New password"
-        htmlFor="new_password"
-        error={errors.new_password?.message}
-      >
-        <Input
-          id="new_password"
-          type="password"
-          autoComplete="new-password"
-          {...register("new_password")}
-        />
-      </Field>
-      <Field
-        label="Confirm new password"
-        htmlFor="confirm_password"
-        error={errors.confirm_password?.message}
-      >
-        <Input
-          id="confirm_password"
-          type="password"
-          autoComplete="new-password"
-          {...register("confirm_password")}
-        />
-      </Field>
-      {error && <ErrorAlert>{error}</ErrorAlert>}
-      <div>
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Saving…" : "Save password"}
-        </Button>
-      </div>
-    </form>
-  );
-}

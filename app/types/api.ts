@@ -15,6 +15,11 @@ export interface MeResponse {
   display_name?: string | null;
 }
 
+/** Returned after the password-change OTP verifies; authorizes the change call. */
+export interface PasswordChangeVerification {
+  change_token: string;
+}
+
 export interface SchoolYear {
   id: number;
   label: string;
