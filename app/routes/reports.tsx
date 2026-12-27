@@ -198,7 +198,7 @@ export default function ReportsPage() {
       <PageHeader
         className="no-print"
         title="Reports"
-        description="Formal school-garden forms for the selected year — print them for signatures or download Excel and Word copies."
+        description="Formal school-garden forms for the selected year. Print them for signatures, or download Excel and Word copies."
         actions={
           <div className="no-print flex flex-wrap items-center gap-2">
             <Button variant="outline" onClick={() => window.print()}>

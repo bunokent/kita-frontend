@@ -44,7 +44,7 @@ export default function SettingsPage() {
   }, []);
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Settings"
         description="Manage your display name, sign-in email, and password."
@@ -54,32 +54,34 @@ export default function SettingsPage() {
         <LoadingState label="Loading account…" rows={3} />
       ) : (
         <div className="flex flex-col gap-5">
-          <AccountSection
-            icon={User}
-            title="Display name"
-            description="This name appears as the prepared-by name on reports when configured."
-          >
-            <DisplayNameForm
-              initialName={profile?.display_name ?? ""}
-              onSaved={(displayName) => {
-                setDisplayName(displayName || null);
-                setProfile((current) =>
-                  current ? { ...current, display_name: displayName } : current,
-                );
-                showToast("Name updated");
-              }}
-            />
-          </AccountSection>
+          <div className="grid gap-5 md:grid-cols-2">
+            <AccountSection
+              icon={User}
+              title="Display name"
+              description="This name appears as the prepared-by name on reports when configured."
+            >
+              <DisplayNameForm
+                initialName={profile?.display_name ?? ""}
+                onSaved={(displayName) => {
+                  setDisplayName(displayName || null);
+                  setProfile((current) =>
+                    current ? { ...current, display_name: displayName } : current,
+                  );
+                  showToast("Name updated");
+                }}
+              />
+            </AccountSection>
 
-          <AccountSection
-            icon={AtSign}
-            title="Sign-in email"
-            description="The email address you use to sign in and to reset your password."
-          >
-            <p className="min-h-11 rounded-control border border-rule bg-paper px-3.5 py-2.5 text-[15px] font-medium text-ink">
-              {profile?.email ?? "—"}
-            </p>
-          </AccountSection>
+            <AccountSection
+              icon={AtSign}
+              title="Sign-in email"
+              description="The email address you use to sign in and to reset your password."
+            >
+              <p className="min-h-11 rounded-control border border-rule bg-paper px-3.5 py-2.5 text-[15px] font-medium break-words text-ink">
+                {profile?.email ?? "—"}
+              </p>
+            </AccountSection>
+          </div>
 
           <AccountSection
             icon={Lock}
@@ -140,7 +142,8 @@ function DisplayNameForm({
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    reset,
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<{ display_name: string }>({
     resolver: zodResolver(nameSchema),
     defaultValues: { display_name: initialName },
@@ -154,6 +157,9 @@ function DisplayNameForm({
           const { data: me } = await api.put<MeResponse>("/auth/display-name", {
             display_name: data.display_name,
           });
+          // Sync the form baseline to the saved value so Save stays disabled
+          // until the next real change.
+          reset({ display_name: me.display_name ?? "" });
           onSaved(me.display_name ?? "");
         } catch (err) {
           setError(errorMessage(err, "Could not update the name."));
@@ -170,7 +176,7 @@ function DisplayNameForm({
       </Field>
       {error && <ErrorAlert>{error}</ErrorAlert>}
       <div>
-        <Button type="submit" disabled={isSubmitting}>
+        <Button type="submit" disabled={isSubmitting || !isDirty}>
           {isSubmitting ? "Saving…" : "Save name"}
         </Button>
       </div>
