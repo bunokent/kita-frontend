@@ -409,9 +409,11 @@ export function PlantingFormModal({
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isValid, isDirty },
   } = useForm<PlantingForm>({
     resolver: zodResolver(plantingSchema),
+    // Validate on every keystroke so Save lights up as soon as the form is complete.
+    mode: "onChange",
     defaultValues: planting
       ? {
           vegetable_id: String(planting.vegetable_id),
@@ -577,7 +579,11 @@ export function PlantingFormModal({
           <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
             Cancel
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button
+            type="submit"
+            disabled={isSubmitting || !isValid}
+            title={!isValid ? "Choose a vegetable and a planted date to continue." : undefined}
+          >
             {isSubmitting ? "Saving…" : "Save planting"}
           </Button>
         </div>

@@ -53,10 +53,11 @@ export function Modal({ title, onClose, children }: ModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="max-h-[90dvh] w-full overflow-y-auto rounded-t-sheet border border-rule bg-surface p-5 shadow-[0_24px_60px_rgba(31,42,33,0.22)] sm:max-w-lg sm:rounded-sheet sm:p-6"
+        className="flex max-h-[90dvh] w-full flex-col rounded-t-sheet border border-rule bg-surface shadow-[0_24px_60px_rgba(31,42,33,0.22)] sm:max-w-lg sm:rounded-sheet"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="mb-5 flex items-start justify-between gap-4">
+        {/* Fixed header: stays in place while the body scrolls. */}
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-rule px-5 pb-4 pt-5 sm:px-6">
           <h2
             id={titleId}
             className="font-display text-title font-semibold leading-tight text-ink"
@@ -67,12 +68,15 @@ export function Modal({ title, onClose, children }: ModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="-mr-1 -mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-ink-soft transition-colors hover:bg-paper hover:text-ink"
+            className="-mr-1.5 -mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-ink-soft transition-colors hover:bg-paper hover:text-ink"
           >
             <X size={20} aria-hidden="true" />
           </button>
         </div>
-        {children}
+        {/* Scrollable body */}
+        <div className="overflow-y-auto px-5 py-5 sm:px-6">
+          {children}
+        </div>
       </div>
     </div>
   );

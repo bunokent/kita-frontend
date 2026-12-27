@@ -89,11 +89,14 @@ export default function VegetablesPage() {
             <table className="ledger">
               <thead>
                 <tr>
-                  <th scope="col" className="w-[45%]">
+                  <th scope="col" className="w-[32%]">
                     Vegetable
                   </th>
-                  <th scope="col" className="w-[15%]">
+                  <th scope="col" className="w-[14%]">
                     Times planted
+                  </th>
+                  <th scope="col" className="w-[14%]">
+                    Sales
                   </th>
                   <th scope="col" className="w-[22%]">
                     Date created
@@ -111,6 +114,11 @@ export default function VegetablesPage() {
                       {vegetable.planting_count === 1
                         ? "1 time"
                         : `${vegetable.planting_count} times`}
+                    </td>
+                    <td className="text-ink-soft">
+                      {vegetable.sales_count === 1
+                        ? "1 sale"
+                        : `${vegetable.sales_count} sales`}
                     </td>
                     <td className="whitespace-nowrap text-ink-soft">
                       {longDate(vegetable.created_at.slice(0, 10))}
@@ -150,6 +158,9 @@ export default function VegetablesPage() {
                       {vegetable.planting_count === 1
                         ? "Planted 1 time"
                         : `Planted ${vegetable.planting_count} times`}{" "}
+                      · {vegetable.sales_count === 1
+                        ? "1 sale"
+                        : `${vegetable.sales_count} sales`}{" "}
                       · Created {longDate(vegetable.created_at.slice(0, 10))}
                     </p>
                   </div>

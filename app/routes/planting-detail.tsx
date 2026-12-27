@@ -23,6 +23,21 @@ const HISTORY_PAGE_SIZE = 5;
 /** Statuses that can still give quantity away (finished/failed are final). */
 const MOVABLE_FROM: PlantingStatus[] = ["planted", "growing", "harvesting"];
 
+/** Premium pill-style back link with a tinted icon chip that nudges on hover. */
+function BackToPlantings() {
+  return (
+    <Link
+      to="/app/plantings"
+      className="group mb-6 inline-flex items-center gap-2.5 rounded-full border border-rule bg-surface py-1.5 pl-1.5 pr-4 text-sm font-medium text-ink-soft shadow-sm transition-all hover:border-pechay/35 hover:text-ink hover:shadow-md"
+    >
+      <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-pechay-tint text-pechay transition-transform group-hover:-translate-x-0.5">
+        <ArrowLeft size={15} aria-hidden="true" />
+      </span>
+      Back to plantings
+    </Link>
+  );
+}
+
 export default function PlantingDetailPage() {
   const { id } = useParams();
   const plantingId = id ? parseInt(id, 10) : null;
@@ -77,13 +92,7 @@ export default function PlantingDetailPage() {
     return (
       <div className="mx-auto max-w-4xl px-4 py-8">
         <ErrorAlert>Planting not found or failed to load.</ErrorAlert>
-        <Link
-          to="/app/plantings"
-          className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-pechay hover:text-pechay-dark"
-        >
-          <ArrowLeft size={16} />
-          Back to plantings
-        </Link>
+        <BackToPlantings />
       </div>
     );
   }
@@ -92,29 +101,28 @@ export default function PlantingDetailPage() {
     <div className="mx-auto max-w-5xl px-4 py-8">
       {/* Header */}
       <div className="mb-8">
-        <Link
-          to="/app/plantings"
-          className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-ink-soft transition-colors hover:text-pechay"
-        >
-          <ArrowLeft size={16} />
-          Back to plantings
-        </Link>
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h1 className="font-display text-[2.5rem] font-bold leading-tight tracking-[-0.025em] text-ink">
-              {planting.vegetable_name}
-            </h1>
+        <BackToPlantings />
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="font-display text-[2.5rem] font-bold leading-tight tracking-[-0.025em] text-ink">
+                {planting.vegetable_name}
+              </h1>
+              <Badge tone={STATUS_TONES[planting.status as keyof typeof STATUS_TONES]}>
+                {STATUS_LABELS[planting.status as PlantingStatus]}
+              </Badge>
+            </div>
             <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">
               Planted on {longDate(planting.planted_on)}
               {planting.location && ` · ${planting.location}`}
+              {planting.quantity !== null && planting.quantity !== undefined && (
+                <> · {planting.quantity} {planting.unit ?? ""}</>
+              )}
             </p>
           </div>
-          <div className="flex items-center gap-3">
-            <Badge tone={STATUS_TONES[planting.status as keyof typeof STATUS_TONES]}>
-              {STATUS_LABELS[planting.status as PlantingStatus]}
-            </Badge>
+          <div className="flex shrink-0 items-center gap-2.5">
             <Button
-              variant="outline"
+              variant="primary"
               size="sm"
               onClick={() => {
                 setMoveFrom(undefined);
@@ -130,11 +138,17 @@ export default function PlantingDetailPage() {
                   ? "Move plants between stages"
                   : "No plants available to move"
               }
+              className="min-h-10 px-4"
             >
               <Split size={16} aria-hidden="true" />
               Update status
             </Button>
-            <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setEditOpen(true)}
+              className="min-h-10 px-4"
+            >
               <Pencil size={16} aria-hidden="true" />
               Edit
             </Button>
@@ -242,27 +256,30 @@ export default function PlantingDetailPage() {
               return (
                 <li
                   key={status}
-                  className="flex items-center justify-between gap-4 px-6 py-3.5"
+                  className="flex items-center justify-between gap-4 px-6 py-3.5 transition-colors hover:bg-pechay-tint/30"
                 >
                   <Badge tone={STATUS_TONES[status]}>{STATUS_LABELS[status]}</Badge>
                   <div className="flex items-center gap-4">
-                    <p className="text-[15px] font-semibold tabular-nums text-ink">
-                      {quantity} <span className="font-normal text-ink-soft">{planting.unit ?? ""}</span>
+                    <p className="min-w-20 text-right text-[15px] font-semibold tabular-nums text-ink">
+                      {quantity}{" "}
+                      <span className="font-normal text-ink-soft">{planting.unit ?? ""}</span>
                     </p>
                     {canMove ? (
-                      <Button
-                        variant="ghost"
-                        size="sm"
+                      <button
+                        type="button"
                         onClick={() => {
                           setMoveFrom(status);
                           setMoveOpen(true);
                         }}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-rule bg-surface px-3 text-xs font-semibold text-ink-soft transition-all hover:border-pechay/40 hover:bg-pechay-tint hover:text-pechay"
                       >
-                        <Split size={15} aria-hidden="true" />
+                        <Split size={13} aria-hidden="true" />
                         Move
-                      </Button>
+                      </button>
                     ) : (
-                      <span className="w-[76px] text-right text-xs text-ink-soft">final</span>
+                      <span className="inline-flex h-8 w-[68px] items-center justify-center text-xs text-ink-soft">
+                        final
+                      </span>
                     )}
                   </div>
                 </li>

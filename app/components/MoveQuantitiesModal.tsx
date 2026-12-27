@@ -143,8 +143,8 @@ export function MoveQuantitiesModal({
 
         {/* Source status + available pool */}
         <div className="flex items-center justify-between gap-4 rounded-control border border-rule bg-paper/60 px-4 py-3">
-          <div className="flex items-center gap-3">
-            <span className="text-sm font-medium text-ink-soft">From</span>
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="shrink-0 text-sm font-medium text-ink-soft">From</span>
             {movableSources.length > 1 ? (
               <Select
                 id="move-from"
@@ -153,7 +153,7 @@ export function MoveQuantitiesModal({
                   setFrom(event.target.value as PlantingStatus);
                   setQuantities({});
                 }}
-                className="min-h-9 w-auto py-1.5"
+                className="min-h-9 w-auto rounded-full py-1 pl-4 pr-9 text-sm font-semibold"
               >
                 {movableSources.map((source) => (
                   <option key={source.status} value={source.status}>
@@ -167,9 +167,9 @@ export function MoveQuantitiesModal({
               </Badge>
             )}
           </div>
-          <p className="text-sm font-semibold tabular-nums text-ink">
-            {available} {unit}
-            <span className="ml-1 font-normal text-ink-soft">available</span>
+          <p className="shrink-0 text-right text-sm tabular-nums text-ink-soft">
+            <span className="text-base font-bold text-pechay">{available}</span>{" "}
+            {unit} available
           </p>
         </div>
 

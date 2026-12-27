@@ -27,6 +27,7 @@ export interface Vegetable {
   id: number;
   name: string;
   planting_count: number;
+  sales_count: number;
   created_at: string;
 }
 
