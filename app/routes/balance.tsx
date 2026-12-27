@@ -83,8 +83,8 @@ export default function BalancePage() {
             The garden ledger for{" "}
             <span className="whitespace-nowrap">
               S.Y. {selected?.label ?? "…"}
-            </span>{" "}
-            — what came in, what went out, and what remains.
+            </span>
+            . What came in, what went out, and what remains.
           </>
         }
         actions={

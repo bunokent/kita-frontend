@@ -118,7 +118,7 @@ export default function PlantingsPage() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Plantings"
-        description={`Follow every plot for S.Y. ${selected?.label ?? "…"} — from planting through harvest, with a note whenever a crop fails.`}
+        description={`Follow every plot for S.Y. ${selected?.label ?? "…"} from planting through harvest, with a note whenever a crop fails.`}
         actions={
           <Button onClick={openAdd}>
             <Plus size={18} aria-hidden="true" />

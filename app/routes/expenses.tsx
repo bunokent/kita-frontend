@@ -82,7 +82,7 @@ export default function ExpensesPage() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Expenses"
-        description="Seeds, tools, water and other garden costs — the expenses column of the ledger."
+        description="Seeds, tools, water, and other garden costs in the expenses column of the ledger."
         actions={
           <Button onClick={openAdd}>
             <Plus size={18} aria-hidden="true" />

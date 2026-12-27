@@ -82,7 +82,7 @@ export default function OtherIncomePage() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Other income"
-        description="Prize, bank interest, donation — anything in the income column that is not a vegetable sale."
+        description="Prize, bank interest, donation, or anything in the income column that is not a vegetable sale."
         actions={
           <Button onClick={openAdd}>
             <Plus size={18} aria-hidden="true" />

@@ -159,8 +159,8 @@ export function ProfileMenu({ email, displayName, online, onLogout }: ProfileMen
               </p>
               <p className="mt-0.5 text-xs leading-snug text-ink-soft">
                 {online
-                  ? "Connected — changes save as you go."
-                  : "No connection — changes can't be saved right now."}
+                  ? "Connected. Changes save as you go."
+                  : "No connection. Changes can't be saved right now."}
               </p>
             </div>
           </div>

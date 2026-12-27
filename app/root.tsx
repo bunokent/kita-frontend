@@ -46,7 +46,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta
           name="description"
-          content="KITA — income and expense tracker for the school garden (GPP) at President Carlos P. Garcia Memorial High School."
+          content="KITA: income and expense tracker for the school garden (GPP) at President Carlos P. Garcia Memorial High School."
         />
         <title>KITA · Gulayan ng Paaralan</title>
         <Meta />
