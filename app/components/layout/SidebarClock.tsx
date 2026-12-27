@@ -52,7 +52,7 @@ export function SidebarClock() {
   const dateLabel = DATE_FORMAT.format(now);
 
   return (
-    <div className="rounded-control bg-white/[0.06] px-4 py-3.5">
+    <div className="rounded-control bg-white/[0.06] px-3.5 py-2.5">
       <div className="flex items-center gap-1.5 text-[12px] font-medium text-white/55">
         <CalendarDays size={13} aria-hidden="true" />
         <span className="truncate">{dateLabel}</span>
@@ -60,7 +60,7 @@ export function SidebarClock() {
       <time
         dateTime={now.toISOString()}
         aria-label={FULL_FORMAT.format(now)}
-        className="mt-1.5 flex items-baseline gap-1.5 font-display text-[1.8rem] font-bold leading-none tracking-[-0.03em] text-white tabular-nums"
+        className="mt-1 flex items-baseline gap-1.5 font-display text-[1.5rem] font-bold leading-none tracking-[-0.03em] text-white tabular-nums"
       >
         <span>
           {hour}:{minute}

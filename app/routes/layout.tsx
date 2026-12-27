@@ -149,9 +149,9 @@ function Shell({ email, displayName, moreOpen, setMoreOpen, onLogout }: ShellPro
     <div className="app-frame flex min-h-screen bg-paper md:pl-[252px]">
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[252px] flex-col bg-pechay text-white md:flex">
-        <div className="px-5 pb-5 pt-6">
+        <div className="shrink-0 px-5 pb-3 pt-4">
           <NavLink to="/app" className="flex items-center gap-3">
-            <KitaLogo size={40} tone="light" />
+            <KitaLogo size={36} tone="light" />
             <div>
               <p className="font-display text-[1.35rem] font-bold leading-none tracking-tight">
                 KITA
@@ -163,10 +163,10 @@ function Shell({ email, displayName, moreOpen, setMoreOpen, onLogout }: ShellPro
           </NavLink>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 pb-4" aria-label="Main">
+        <nav className="flex-1 overflow-hidden px-3 pb-3" aria-label="Main">
           {NAV_GROUPS.map((group) => (
-            <div key={group.label} className="mb-5">
-              <p className="px-3 pb-1.5 text-[11px] font-medium text-white/45">
+            <div key={group.label} className="mb-3 last:mb-0">
+              <p className="px-3 pb-1 text-[11px] font-medium text-white/45">
                 {group.label}
               </p>
               <div className="flex flex-col gap-0.5">
@@ -176,7 +176,7 @@ function Shell({ email, displayName, moreOpen, setMoreOpen, onLogout }: ShellPro
                     to={item.to}
                     end={item.to === "/app"}
                     className={({ isActive }) =>
-                      `flex min-h-11 items-center gap-3 rounded-control px-3 text-[15px] transition-colors ${
+                      `flex min-h-10 items-center gap-3 rounded-control px-3 text-[15px] transition-colors ${
                         isActive
                           ? "bg-white font-semibold text-pechay"
                           : "text-white/80 hover:bg-white/10 hover:text-white"
@@ -192,7 +192,7 @@ function Shell({ email, displayName, moreOpen, setMoreOpen, onLogout }: ShellPro
           ))}
         </nav>
 
-        <div className="border-t border-white/10 p-3">
+        <div className="shrink-0 border-t border-white/10 p-2.5">
           <SidebarClock />
         </div>
       </aside>
