@@ -33,6 +33,7 @@ KITA is an independent project for school garden coordination. It is not an offi
 - Keeps computed totals derived from ledger entries rather than stored separately.
 - Supports harvesting-only sales entry and notes for failed plantings.
 - Provides paginated ledgers and branded, print-ready reports and exports.
+- Two-factor sign-in: after entering the correct password, a 6-digit code is emailed and must be entered in a premium OTP input to complete the login. A security notification email is sent after each successful sign-in, showing device, browser, IP address, and timestamp.
 - Offers a responsive interface designed for desktop, tablet, and mobile use.
 - Shows actual internet reachability in the profile status, including when Wi-Fi is connected without internet access.
 

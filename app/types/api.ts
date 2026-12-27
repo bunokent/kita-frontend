@@ -2,10 +2,11 @@
 // both sides, so no conversion happens anywhere. Dates are YYYY-MM-DD strings.
 
 export interface LoginResponse {
-  token: string;
+  token: string | null;
   email: string;
-  role: string;
-  expires_at: string;
+  role: string | null;
+  expires_at: string | null;
+  requires_verification: boolean;
 }
 
 export interface MeResponse {

@@ -15,7 +15,10 @@ interface AuthContextValue {
   displayName: string | null;
   setDisplayName: (displayName: string | null) => void;
   ready: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  /** First step: verifies password, triggers 2FA email. Resolves with the email on success. */
+  login: (email: string, password: string) => Promise<{ email: string }>;
+  /** Second step: verifies the 6-digit email token and issues a JWT. */
+  verify2FA: (email: string, code: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -61,6 +64,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email: userEmail,
       password,
     });
+    // If the server still returns a token (no 2FA), complete login immediately.
+    if (data.token && !data.requires_verification) {
+      setToken(data.token);
+      setEmail(data.email);
+      try {
+        const { data: profile } = await api.get<MeResponse>("/auth/me");
+        setDisplayName(profile.display_name ?? null);
+      } catch {
+        setDisplayName(null);
+      }
+    }
+    return { email: data.email };
+  }, []);
+
+  const verify2FA = useCallback(async (userEmail: string, code: string) => {
+    const { data } = await api.post<LoginResponse>("/auth/verify-2fa", {
+      email: userEmail,
+      code,
+    });
     setToken(data.token);
     setEmail(data.email);
     try {
@@ -88,9 +110,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setDisplayName: updateDisplayName,
       ready,
       login,
+      verify2FA,
       logout,
     }),
-    [email, displayName, updateDisplayName, ready, login, logout],
+    [email, displayName, updateDisplayName, ready, login, verify2FA, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
