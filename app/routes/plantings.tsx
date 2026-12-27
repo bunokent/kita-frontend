@@ -35,7 +35,13 @@ import type { Planting, PlantingStatus } from "../types/api";
 
 const plantingSchema = z.object({
   vegetable_id: z.string().min(1, "Choose a vegetable."),
-  planted_on: z.string().min(1, "Planted date is required."),
+  planted_on: z
+    .string()
+    .min(1, "Planted date is required.")
+    .refine(
+      (value) => value <= todayISO(),
+      "Planted date cannot be in the future.",
+    ),
   location: z.string().trim().max(100, "Location must be 100 characters or less."),
   quantity: z
     .string()
@@ -462,7 +468,7 @@ function PlantingFormModal({
           htmlFor="planted_on"
           error={errors.planted_on?.message ?? apiFieldErrors.planted_on}
         >
-          <Input id="planted_on" type="date" {...register("planted_on")} />
+          <Input id="planted_on" type="date" max={todayISO()} {...register("planted_on")} />
         </Field>
 
         <Field
