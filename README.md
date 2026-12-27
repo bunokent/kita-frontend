@@ -27,7 +27,7 @@ KITA is an independent project for school garden coordination. It is not an offi
 ## What it does
 
 - Brings school-year balances, garden activity, and financial summaries into one dashboard.
-- Records vegetable sales, other income, expenses, and planting progress.
+- Records vegetable sales, other income, expenses, and planting progress with detailed view pages showing status history, growth timeline, and associated sales. Plantings track quantity per stage: split 10 planted plots into 5 growing and 5 failed, then move 2 of those to harvesting, all through a "Move plants" modal with live reconciliation. Status moves forward only (planted → growing → harvesting → finished, never backwards), failed is allowed at any stage and requires a note. Adding a planting is always "Planted" automatically; the edit modal handles details only. Planting quantities use "pc" (piece) or "plot" units, and the status-history log is a paginated table showing the quantity at each stage.
 - Manages the vegetable reference list with times planted, date created, and edit/delete actions (used vegetables are protected).
 - Manages the vegetable reference list used by the sales and planting forms, with a paginated ledger and quick-add.
 - Keeps computed totals derived from ledger entries rather than stored separately.

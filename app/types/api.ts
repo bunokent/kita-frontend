@@ -95,6 +95,14 @@ export interface ExpenseRequest {
 
 export type PlantingStatus = "planted" | "growing" | "harvesting" | "finished" | "failed";
 
+export type PlantingUnit = "pc" | "plot";
+
+/** How many plants of a planting sit in one status. */
+export interface PlantingAllocation {
+  status: PlantingStatus;
+  quantity: number;
+}
+
 export interface Planting {
   id: number;
   school_year_id: number;
@@ -103,13 +111,13 @@ export interface Planting {
   planted_on: string;
   location?: string | null;
   quantity?: number | null;
-  unit_id?: number | null;
-  unit_name?: string | null;
+  unit?: PlantingUnit | null;
   expected_harvest_on?: string | null;
   status: PlantingStatus;
   notes?: string | null;
   created_at: string;
   updated_at: string;
+  allocations: PlantingAllocation[];
 }
 
 export interface PlantingRequest {
@@ -118,7 +126,7 @@ export interface PlantingRequest {
   planted_on: string;
   location?: string | null;
   quantity?: number | null;
-  unit_id?: number | null;
+  unit?: PlantingUnit | null;
   expected_harvest_on?: string | null;
   status?: string | null;
   notes?: string | null;
@@ -195,4 +203,43 @@ export interface PlantingStatusReport {
   school_year: string;
   counts: PlantingCounts;
   items: PlantingStatusItem[];
+}
+
+export interface PlantingStatusHistory {
+  id: number;
+  status: PlantingStatus;
+  quantity?: number | null;
+  unit?: PlantingUnit | null;
+  notes?: string | null;
+  changed_at: string;
+}
+
+export interface PlantingSale {
+  id: number;
+  sale_date: string;
+  quantity: number;
+  unit_abbreviation: string;
+  amount: number;
+  purchaser: string;
+}
+
+export interface PlantingDetail {
+  id: number;
+  school_year_id: number;
+  vegetable_id: number;
+  vegetable_name: string;
+  planted_on: string;
+  location?: string | null;
+  quantity?: number | null;
+  unit?: PlantingUnit | null;
+  expected_harvest_on?: string | null;
+  status: PlantingStatus;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+  allocations: PlantingAllocation[];
+  history: PlantingStatusHistory[];
+  sales: PlantingSale[];
+  total_sales_quantity: number;
+  total_sales_amount: number;
 }

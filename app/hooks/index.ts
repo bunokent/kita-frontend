@@ -7,6 +7,7 @@ import type {
   OtherIncome,
   OtherIncomeRequest,
   Planting,
+  PlantingDetail,
   PlantingRequest,
   PlantingStatus,
   PlantingStatusReport,
@@ -301,27 +302,29 @@ export function useUpdatePlanting() {
   });
 }
 
-export function usePatchPlantingStatus() {
+export interface MoveQuantitiesInput {
+  id: number;
+  from: PlantingStatus;
+  moves: { status: PlantingStatus; quantity: number }[];
+  notes?: string | null;
+}
+
+/** Moves quantities between statuses (e.g. 10 planted → 5 growing + 5 failed). */
+export function useMovePlantingQuantities() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
-      id,
-      status,
-      notes,
-    }: {
-      id: number;
-      status: PlantingStatus;
-      notes?: string;
-    }) =>
+    mutationFn: async ({ id, from, moves, notes }: MoveQuantitiesInput) =>
       (
-        await api.patch<Planting>(`/plantings/${id}/status`, {
-          status,
+        await api.post<Planting>(`/plantings/${id}/move`, {
+          from,
+          moves,
           notes: notes ?? null,
         })
       ).data,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["plantings"] });
       qc.invalidateQueries({ queryKey: ["planting-status"] });
+      qc.invalidateQueries({ queryKey: ["planting-detail"] });
     },
   });
 }
@@ -334,6 +337,15 @@ export function useDeletePlanting() {
       qc.invalidateQueries({ queryKey: ["plantings"] });
       qc.invalidateQueries({ queryKey: ["planting-status"] });
     },
+  });
+}
+
+export function usePlantingDetail(plantingId: number | null) {
+  return useQuery({
+    queryKey: ["planting-detail", plantingId],
+    enabled: plantingId !== null,
+    queryFn: async () =>
+      (await api.get<PlantingDetail>(`/plantings/${plantingId}/detail`)).data,
   });
 }
 

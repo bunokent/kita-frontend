@@ -2,19 +2,20 @@ import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Link } from "react-router";
+import { Eye, Pencil, Plus, Split, Trash2 } from "lucide-react";
 import { useSchoolYear } from "../lib/school-year";
 import {
   useCreatePlanting,
   useDeletePlanting,
   usePlantings,
-  useUnits,
   useUpdatePlanting,
   useVegetables,
 } from "../hooks";
 import { longDate, todayISO } from "../lib/format";
 import { errorMessage, fieldErrors } from "../lib/api";
 import { useToast } from "../components/Toast";
+import { MoveQuantitiesModal } from "../components/MoveQuantitiesModal";
 import { PageHeader } from "../components/PageHeader";
 import { Button } from "../components/ui/Button";
 import { IconButton } from "../components/ui/IconButton";
@@ -33,6 +34,17 @@ import {
 } from "../components/Stake";
 import type { Planting, PlantingStatus } from "../types/api";
 
+/** Planting units: pieces (seedlings) or plots (area). */
+const PLANTING_UNITS = [
+  { value: "pc", label: "pc (piece)" },
+  { value: "plot", label: "plot" },
+] as const;
+
+/**
+ * Add/edit form fields only. Status is never chosen here: a new planting is
+ * always "Planted", and moving quantities between stages happens in the
+ * dedicated move-quantities modal.
+ */
 const plantingSchema = z.object({
   vegetable_id: z.string().min(1, "Choose a vegetable."),
   planted_on: z
@@ -51,18 +63,9 @@ const plantingSchema = z.object({
         (!Number.isNaN(Number(value)) && Number(value) > 0),
       "Quantity must be more than 0.",
     ),
-  unit_id: z.string(),
+  unit: z.string(),
   expected_harvest_on: z.string(),
-  status: z.enum(["planted", "growing", "harvesting", "finished", "failed"]),
   notes: z.string().trim().max(2000, "Notes must be 2000 characters or less."),
-}).superRefine((data, ctx) => {
-  if (data.status === "failed" && data.notes.trim() === "") {
-    ctx.addIssue({
-      code: "custom",
-      path: ["notes"],
-      message: "Notes are required when a planting is marked failed.",
-    });
-  }
 });
 
 type PlantingForm = z.infer<typeof plantingSchema>;
@@ -73,6 +76,7 @@ export default function PlantingsPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Planting | null>(null);
   const [deleting, setDeleting] = useState<Planting | null>(null);
+  const [moving, setMoving] = useState<Planting | null>(null);
   const [page, setPage] = useState(1);
   const pageSize = 10;
   const { showToast } = useToast();
@@ -235,6 +239,19 @@ export default function PlantingsPage() {
                       </td>
                       <td className="whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1">
+                          <Link
+                            to={`/app/plantings/${planting.id}`}
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-control text-ink-soft transition-colors hover:bg-pechay-tint hover:text-ink"
+                            aria-label={`View ${planting.vegetable_name} planting details`}
+                          >
+                            <Eye size={17} aria-hidden="true" />
+                          </Link>
+                          <IconButton
+                            label={`Move plants for ${planting.vegetable_name} planting`}
+                            onClick={() => setMoving(planting)}
+                          >
+                            <Split size={17} aria-hidden="true" />
+                          </IconButton>
                           <IconButton
                             label={`Edit ${planting.vegetable_name} planting`}
                             onClick={() => openEdit(planting)}
@@ -285,6 +302,12 @@ export default function PlantingsPage() {
                       )}
                     </div>
                     <div className="-mr-2 flex shrink-0 items-center">
+                      <IconButton
+                        label={`Move plants for ${planting.vegetable_name} planting`}
+                        onClick={() => setMoving(planting)}
+                      >
+                        <Split size={17} aria-hidden="true" />
+                      </IconButton>
                       <IconButton
                         label={`Edit ${planting.vegetable_name} planting`}
                         onClick={() => openEdit(planting)}
@@ -348,6 +371,18 @@ export default function PlantingsPage() {
           }}
         />
       )}
+
+      {moving && (
+        <MoveQuantitiesModal
+          key={moving.id}
+          planting={moving}
+          onClose={() => setMoving(null)}
+          onMoved={() => {
+            showToast("Quantities moved");
+            setMoving(null);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -359,14 +394,13 @@ interface PlantingFormModalProps {
   onSaved: () => void;
 }
 
-function PlantingFormModal({
+export function PlantingFormModal({
   planting,
   schoolYearId,
   onClose,
   onSaved,
 }: PlantingFormModalProps) {
   const { data: vegetables } = useVegetables();
-  const { data: units } = useUnits();
   const createPlanting = useCreatePlanting();
   const updatePlanting = useUpdatePlanting();
   const [formError, setFormError] = useState<string | null>(null);
@@ -387,12 +421,8 @@ function PlantingFormModal({
             planting.quantity !== null && planting.quantity !== undefined
               ? String(planting.quantity)
               : "",
-          unit_id:
-            planting.unit_id !== null && planting.unit_id !== undefined
-              ? String(planting.unit_id)
-              : "",
+          unit: planting.unit ?? "",
           expected_harvest_on: planting.expected_harvest_on ?? "",
-          status: planting.status,
           notes: planting.notes ?? "",
         }
       : {
@@ -400,9 +430,8 @@ function PlantingFormModal({
           planted_on: todayISO(),
           location: "",
           quantity: "",
-          unit_id: "",
+          unit: "",
           expected_harvest_on: "",
-          status: "planted",
           notes: "",
         },
   });
@@ -417,10 +446,12 @@ function PlantingFormModal({
         planted_on: data.planted_on,
         location: data.location.trim() === "" ? null : data.location.trim(),
         quantity: data.quantity.trim() === "" ? null : Number(data.quantity),
-        unit_id: data.unit_id === "" ? null : Number(data.unit_id),
+        unit: data.unit === "" ? null : (data.unit as "pc" | "plot"),
         expected_harvest_on:
           data.expected_harvest_on === "" ? null : data.expected_harvest_on,
-        status: data.status,
+        // New plantings are always "Planted"; edits never change status here —
+        // that happens in the move-quantities modal.
+        status: planting ? null : "planted",
         notes: data.notes.trim() === "" ? null : data.notes.trim(),
       };
       if (planting) {
@@ -484,7 +515,11 @@ function PlantingFormModal({
           <Field
             label="Quantity"
             htmlFor="quantity"
-            hint="Optional."
+            hint={
+              planting
+                ? "Locked once plants are split across stages."
+                : "Optional."
+            }
             error={errors.quantity?.message ?? apiFieldErrors.quantity}
           >
             <Input
@@ -496,12 +531,12 @@ function PlantingFormModal({
               {...register("quantity")}
             />
           </Field>
-          <Field label="Unit" htmlFor="unit_id">
-            <Select id="unit_id" {...register("unit_id")}>
+          <Field label="Unit" htmlFor="unit">
+            <Select id="unit" {...register("unit")}>
               <option value="">—</option>
-              {(units ?? []).map((unit) => (
-                <option key={unit.id} value={String(unit.id)}>
-                  {unit.abbreviation}
+              {PLANTING_UNITS.map((u) => (
+                <option key={u.value} value={u.value}>
+                  {u.label}
                 </option>
               ))}
             </Select>
@@ -524,28 +559,17 @@ function PlantingFormModal({
           />
         </Field>
 
-        <Field
-          label="Status"
-          htmlFor="status"
-          error={errors.status?.message ?? apiFieldErrors.status}
-        >
-          <Select id="status" {...register("status")}>
-            {STATUS_ORDER.map((status) => (
-              <option key={status} value={status}>
-                {STATUS_LABELS[status]}
-              </option>
-            ))}
-          </Select>
-        </Field>
-
-        <Field
-          label="Notes"
-          htmlFor="notes"
-          hint="Required when status is Failed. Optional otherwise."
-          error={errors.notes?.message ?? apiFieldErrors.notes}
-        >
-          <TextArea id="notes" rows={3} {...register("notes")} />
-        </Field>
+        {/* Notes live in the edit form only; a new planting starts clean. */}
+        {planting && (
+          <Field
+            label="Notes"
+            htmlFor="notes"
+            hint="Optional."
+            error={errors.notes?.message ?? apiFieldErrors.notes}
+          >
+            <TextArea id="notes" rows={3} {...register("notes")} />
+          </Field>
+        )}
 
         {formError && <ErrorAlert>{formError}</ErrorAlert>}
 
