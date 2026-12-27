@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
   ArrowLeftRight,
@@ -12,6 +12,7 @@ import { useSchoolYear } from "../lib/school-year";
 import {
   useMonthlyIncome,
   usePlantingStatus,
+  useSales,
   useSalesByVegetable,
   useSummary,
 } from "../hooks";
@@ -28,14 +29,54 @@ import {
   STATUS_ORDER,
   STATUS_TONES,
 } from "../components/Stake";
-import type { Person } from "../types/api";
+import type { Person, VegetableSale } from "../types/api";
 
 const TABS = [
   { id: "summary", label: "Summary" },
+  { id: "ngp", label: "NGP income" },
   { id: "monthly", label: "Monthly income" },
   { id: "vegetable", label: "Sales by vegetable" },
   { id: "planting", label: "Planting status" },
 ] as const;
+
+/**
+ * One row of the NGP income ledger: either a sale or the month's total row.
+ * Mirrors the hand-kept Word form, where each month ends with a
+ * "Monthly Total" line before the next month's sales begin.
+ */
+type NgpLedgerRow =
+  | { kind: "sale"; sale: VegetableSale }
+  | { kind: "total"; total: number };
+
+/** Sorts sales by date and inserts a monthly-total row at each month change. */
+function buildNgpLedger(sales: VegetableSale[]): NgpLedgerRow[] {
+  const sorted = [...sales].sort(
+    (a, b) => a.sale_date.localeCompare(b.sale_date) || a.id - b.id,
+  );
+  const rows: NgpLedgerRow[] = [];
+  let currentMonth: string | null = null;
+  let total = 0;
+
+  const flushMonth = () => {
+    if (currentMonth !== null) {
+      rows.push({ kind: "total", total });
+      total = 0;
+    }
+  };
+
+  for (const sale of sorted) {
+    const month = sale.sale_date.slice(0, 7);
+    if (month !== currentMonth) {
+      flushMonth();
+      currentMonth = month;
+    }
+    rows.push({ kind: "sale", sale });
+    total += sale.amount;
+  }
+  flushMonth();
+
+  return rows;
+}
 
 type TabId = (typeof TABS)[number]["id"];
 
@@ -88,6 +129,39 @@ export default function ReportsPage() {
       table.rows.push(["", "TOTAL", report.total_income, report.total_expense], ["", "CASH IN BANK", report.cash_balance, null]);
       if (format === "excel") await downloadExcel("SUMMARY OF INCOME & EXPENSES IN GPP", selected.label, [table]);
       else await downloadWord("SUMMARY OF INCOME & EXPENSES IN GPP", selected.label, [table]);
+    } else if (tab === "ngp") {
+      const apiBase = import.meta.env.VITE_API_URL ?? "http://localhost:5081/api";
+      const authHeaders = { Authorization: `Bearer ${localStorage.getItem("kita_token")}` };
+      const [salesResponse, summaryResponse] = await Promise.all([
+        fetch(`${apiBase}/vegetable-sales?school_year_id=${selectedId}`, { headers: authHeaders }),
+        fetch(`${apiBase}/reports/${selectedId}/summary`, { headers: authHeaders }),
+      ]);
+      if (!salesResponse.ok) return;
+      const sales: VegetableSale[] = await salesResponse.json();
+      let signature: { name: string; title: string } | undefined;
+      if (summaryResponse.ok) {
+        const summary = await summaryResponse.json();
+        if (summary.prepared_by) {
+          signature = { name: summary.prepared_by.name, title: summary.prepared_by.title };
+        }
+      }
+      const table = {
+        title: "NGP income",
+        columns: ["Date", "Quantity", "Amount", "Vegetable", "Purchaser"],
+        rows: buildNgpLedger(sales).map((row): (string | number | null)[] =>
+          row.kind === "sale"
+            ? [
+                row.sale.sale_date,
+                `${row.sale.quantity} ${row.sale.unit_abbreviation}`,
+                row.sale.amount,
+                row.sale.vegetable_name,
+                row.sale.purchaser,
+              ]
+            : ["Monthly Total", "", row.total, "", ""],
+        ),
+      };
+      if (format === "excel") await downloadExcel("NGP INCOME", selected.label, [table]);
+      else await downloadWord("NGP INCOME", selected.label, [table], signature);
     } else if (tab === "monthly") {
       const response = await fetch(`${import.meta.env.VITE_API_URL ?? "http://localhost:5081/api"}/reports/${selectedId}/monthly-income`, {
         headers: { Authorization: `Bearer ${localStorage.getItem("kita_token")}` },
@@ -232,6 +306,11 @@ export default function ReportsPage() {
         <ReportLoading />
       ) : tab === "summary" ? (
         <SummaryReport
+          schoolYearId={selectedId}
+          schoolYear={selected?.label ?? ""}
+        />
+      ) : tab === "ngp" ? (
+        <NgpIncomeReport
           schoolYearId={selectedId}
           schoolYear={selected?.label ?? ""}
         />
@@ -412,6 +491,94 @@ function SignatureBlock({
         ))}
       </div>
     </div>
+  );
+}
+
+// --- NGP income: the hand-kept Word ledger, generated from recorded sales ---
+
+function NgpIncomeReport({ schoolYearId, schoolYear }: ReportProps) {
+  const { data: sales, isLoading, isError } = useSales(schoolYearId, null);
+  const { data: summary } = useSummary(schoolYearId);
+
+  const ledger = useMemo(
+    () => buildNgpLedger(sales ?? []),
+    [sales],
+  );
+
+  if (isLoading) return <ReportLoading />;
+  if (isError || !sales) return <ReportError />;
+
+  return (
+    <ReportSheet>
+      <PrintHeader title="NGP INCOME" schoolYear={schoolYear} />
+
+      {sales.length === 0 ? (
+        <EmptyState message="No sales recorded for this school year yet." />
+      ) : (
+        <>
+          <ScrollHint />
+          <div className="overflow-x-auto print:overflow-visible">
+            <table className="ledger min-w-[620px]">
+              <thead>
+                <tr>
+                  <th scope="col" className="w-[14%]">
+                    Date
+                  </th>
+                  <th scope="col" className="w-[16%]">
+                    Quantity
+                  </th>
+                  <th scope="col" className="w-[16%] text-right">
+                    Amount
+                  </th>
+                  <th scope="col" className="w-[28%]">
+                    Vegetable
+                  </th>
+                  <th scope="col" className="w-[26%]">
+                    Purchaser
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {ledger.map((row, index) =>
+                  row.kind === "sale" ? (
+                    <tr key={`${row.sale.id}-${index}`}>
+                      <td className="whitespace-nowrap text-ink-soft">
+                        {shortDate(row.sale.sale_date)}
+                      </td>
+                      <td className="whitespace-nowrap">
+                        {row.sale.quantity} {row.sale.unit_abbreviation}
+                      </td>
+                      <td className="num whitespace-nowrap">
+                        {plainAmount(row.sale.amount)}
+                      </td>
+                      <td className="font-medium text-ink">
+                        {row.sale.vegetable_name}
+                      </td>
+                      <td>{row.sale.purchaser}</td>
+                    </tr>
+                  ) : (
+                    <tr key={`total-${index}`} className="font-semibold">
+                      <td colSpan={2}>Monthly Total</td>
+                      <td className="num whitespace-nowrap">
+                        {peso(row.total)}
+                      </td>
+                      <td colSpan={2} />
+                    </tr>
+                  ),
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {summary?.prepared_by && (
+            <SignatureBlock
+              preparedBy={summary.prepared_by}
+              approvedBy={[]}
+            />
+          )}
+        </>
+      )}
+    </ReportSheet>
   );
 }
 

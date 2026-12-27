@@ -298,7 +298,10 @@ function buildLetterhead(logos: LetterheadLogos): Table {
 }
 
 /** Rows whose label matches are emphasized as accountant totals. */
-const TOTAL_ROW_LABEL = /^(TOTAL|CASH IN BANK|GRAND TOTAL)$/i;
+const TOTAL_ROW_LABEL = /^(TOTAL|CASH IN BANK|GRAND TOTAL|MONTHLY TOTAL)$/i;
+
+/** The "Prepared by" signature block printed under a report's tables. */
+export type WordSignature = { name: string; title: string };
 
 /** Cell padding in twips (1/1440 in). */
 const CELL_MARGINS = { top: 80, bottom: 80, left: 115, right: 115 };
@@ -397,6 +400,7 @@ function buildWordDocument(
   schoolYear: string,
   tables: ReportTable[],
   logos: LetterheadLogos,
+  signature?: WordSignature,
 ): Document {
   const children: (Paragraph | Table)[] = [];
 
@@ -448,6 +452,23 @@ function buildWordDocument(
     }
   });
 
+  // "Prepared by" signature block, when the report calls for one.
+  if (signature) {
+    children.push(
+      new Paragraph({
+        spacing: { before: 480, after: 40 },
+        children: [new TextRun({ text: "Prepared by:", size: 20 })],
+      }),
+      new Paragraph({
+        spacing: { after: 20 },
+        children: [new TextRun({ text: signature.name, bold: true, size: 22 })],
+      }),
+      new Paragraph({
+        children: [new TextRun({ text: signature.title, size: 20 })],
+      }),
+    );
+  }
+
   return new Document({
     creator: "KITA — Gulayan ng Paaralan",
     title: reportTitle,
@@ -482,9 +503,16 @@ export async function downloadWord(
   reportTitle: string,
   schoolYear: string,
   tables: ReportTable[],
+  signature?: WordSignature,
 ) {
   const logos = await loadLetterheadLogos();
-  const document = buildWordDocument(reportTitle, schoolYear, tables, logos);
+  const document = buildWordDocument(
+    reportTitle,
+    schoolYear,
+    tables,
+    logos,
+    signature,
+  );
   const blob = await Packer.toBlob(document);
   downloadBlob(
     blob,
