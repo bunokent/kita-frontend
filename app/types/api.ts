@@ -143,6 +143,27 @@ export interface Person {
   title: string;
 }
 
+/** A row of the Signatures tab: who signs the printed reports and how. */
+export interface Signature {
+  id: number;
+  name: string;
+  position: string;
+  label: string;
+}
+
+export interface SignatureRequest {
+  name: string;
+  position: string;
+  label: string;
+}
+
+/** One signature block as it will be printed under a report, in print order. */
+export interface SignatureEntry {
+  label: string;
+  name: string;
+  position: string;
+}
+
 export interface SummaryRow {
   date?: string | null;
   particulars: string;
@@ -158,6 +179,7 @@ export interface SummaryReport {
   cash_balance: number;
   prepared_by: Person;
   approved_by: Person[];
+  signatures: SignatureEntry[];
 }
 
 export interface MonthlyIncomeRow {

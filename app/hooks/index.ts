@@ -13,6 +13,8 @@ import type {
   PlantingStatusReport,
   SalesByVegetableReport,
   SchoolYear,
+  Signature,
+  SignatureRequest,
   SummaryReport,
   Unit,
   Vegetable,
@@ -346,6 +348,50 @@ export function usePlantingDetail(plantingId: number | null) {
     enabled: plantingId !== null,
     queryFn: async () =>
       (await api.get<PlantingDetail>(`/plantings/${plantingId}/detail`)).data,
+  });
+}
+
+// --- Signatures ---
+
+export function useSignatures() {
+  return useQuery({
+    queryKey: ["signatures"],
+    queryFn: async () => (await api.get<Signature[]>("/signatures")).data,
+  });
+}
+
+export function useCreateSignature() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: SignatureRequest) =>
+      (await api.post<Signature>("/signatures", body)).data,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["signatures"] });
+      qc.invalidateQueries({ queryKey: ["summary"] });
+    },
+  });
+}
+
+export function useUpdateSignature() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, body }: { id: number; body: SignatureRequest }) =>
+      (await api.put<Signature>(`/signatures/${id}`, body)).data,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["signatures"] });
+      qc.invalidateQueries({ queryKey: ["summary"] });
+    },
+  });
+}
+
+export function useDeleteSignature() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => api.delete(`/signatures/${id}`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["signatures"] });
+      qc.invalidateQueries({ queryKey: ["summary"] });
+    },
   });
 }
 

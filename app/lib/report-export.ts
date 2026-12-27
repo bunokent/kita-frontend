@@ -50,6 +50,7 @@ export async function downloadExcel(
   reportTitle: string,
   schoolYear: string,
   tables: ReportTable[],
+  signatures?: ReportSignature[],
 ) {
   const workbook = XLSX.utils.book_new();
   const rows: (string | number)[][] = [];
@@ -66,6 +67,17 @@ export async function downloadExcel(
     rows.push(table.columns);
     table.rows.forEach((row) => rows.push(row.map((value) => value ?? "") as (string | number)[]));
     if (tableIndex < tables.length - 1) rows.push([]);
+  });
+
+  // Signature blocks under the tables: label, bold name, title — the same
+  // stacked layout the hand-kept forms use.
+  const signatureNameRows: number[] = [];
+  signatures?.forEach((sig, index) => {
+    if (index > 0) rows.push([]);
+    rows.push([sig.label]);
+    rows.push([sig.name]);
+    signatureNameRows.push(rows.length - 1);
+    rows.push([sig.title]);
   });
 
   const sheet = XLSX.utils.aoa_to_sheet(rows);
@@ -95,6 +107,10 @@ export async function downloadExcel(
   sheet["A1"].s = { font: { bold: true, sz: 16, color: { rgb: "1E5B3A" } }, alignment: { horizontal: "center" } };
   sheet["A4"].s = { font: { bold: true, sz: 14 }, alignment: { horizontal: "center" } };
   sheet["A5"].s = { alignment: { horizontal: "center" } };
+  for (const rowIndex of signatureNameRows) {
+    const cell = sheet[`A${rowIndex + 1}`];
+    if (cell) cell.s = { font: { bold: true } };
+  }
 
   workbook.Props = {
     Title: reportTitle,
@@ -110,12 +126,11 @@ export async function downloadExcel(
 
 // --- Word (.docx) export ---
 //
-// A real Office Open XML document: the school letterhead (seal left, school
-// details center, KITA mark right — the same three-brand header the printed
-// reports use), the report title, and clean black-and-white tables with a full
-// border grid. No colors anywhere — formal school documents stay monochrome.
-// Columns whose values are all numbers are right-aligned, and TOTAL-style rows
-// are bolded.
+// A real Office Open XML document: the school letterhead (PCPGMHS logo left,
+// school details center, DepEd logo right), the report title, and clean
+// black-and-white tables with a full border grid. No colors anywhere: formal
+// school documents stay monochrome. Columns whose values are all numbers are
+// right-aligned, and TOTAL-style rows are bolded.
 
 /** Thin single border used on every table edge and divider (size = 1/8 pt). */
 const TABLE_BORDER = { style: BorderStyle.SINGLE, size: 4, color: "000000" };
@@ -128,12 +143,12 @@ const LOGO_SIZE = 80;
 
 /** The letterhead logos, loaded best-effort at export time. */
 type LetterheadLogos = {
-  /** School seal (JPEG bytes), or null when it could not be loaded. */
+  /** PCPGMHS logo (JPEG bytes), or null when it could not be loaded. */
   seal: ArrayBuffer | null;
-  /** KITA mark as SVG bytes, or null. */
-  kitaSvg: Uint8Array | null;
-  /** Rasterized PNG fallback for the KITA mark (Word needs one), or null. */
-  kitaPng: ArrayBuffer | null;
+  /** DepEd logo as SVG bytes, or null. */
+  depedSvg: Uint8Array | null;
+  /** Rasterized PNG fallback for the DepEd logo (Word needs one), or null. */
+  depedPng: ArrayBuffer | null;
 };
 
 /**
@@ -176,24 +191,24 @@ async function rasterizeSvgToPng(svgText: string, size: number): Promise<ArrayBu
  * fails because of the letterhead.
  */
 async function loadLetterheadLogos(): Promise<LetterheadLogos> {
-  const logos: LetterheadLogos = { seal: null, kitaSvg: null, kitaPng: null };
+  const logos: LetterheadLogos = { seal: null, depedSvg: null, depedPng: null };
   try {
     const [sealResponse, svgResponse] = await Promise.all([
       fetch("/pcpgmhs.jpg"),
-      fetch("/kita-logo.svg"),
+      fetch("/deped.svg"),
     ]);
     if (sealResponse.ok) {
       logos.seal = await sealResponse.arrayBuffer();
     }
     if (svgResponse.ok) {
       const svgText = await svgResponse.text();
-      // The mark ships without intrinsic dimensions; give the rasterizer a
+      // The logo may ship without intrinsic dimensions; give the rasterizer a
       // fixed size so the fallback renders crisply at any density.
       const sized = svgText.includes("width=")
         ? svgText
         : svgText.replace("<svg", '<svg width="256" height="256"');
-      logos.kitaSvg = new TextEncoder().encode(sized);
-      logos.kitaPng = await rasterizeSvgToPng(sized, 256);
+      logos.depedSvg = new TextEncoder().encode(sized);
+      logos.depedPng = await rasterizeSvgToPng(sized, 256);
     }
   } catch {
     // Keep whatever loaded; the document builds without the missing marks.
@@ -223,16 +238,16 @@ function buildLetterhead(logos: LetterheadLogos): Table {
       })
     : null;
 
-  const kitaImage =
-    logos.kitaSvg && logos.kitaPng
+  const depedImage =
+    logos.depedSvg && logos.depedPng
       ? new ImageRun({
           type: "svg",
-          data: logos.kitaSvg,
-          fallback: { type: "png", data: logos.kitaPng },
+          data: logos.depedSvg,
+          fallback: { type: "png", data: logos.depedPng },
           transformation: { width: LOGO_SIZE, height: LOGO_SIZE },
           altText: {
-            name: "KITA logo",
-            description: "KITA garden ledger mark",
+            name: "DepEd logo",
+            description: "Department of Education logo",
           },
         })
       : null;
@@ -288,7 +303,7 @@ function buildLetterhead(logos: LetterheadLogos): Table {
           sideCell([
             new Paragraph({
               alignment: AlignmentType.CENTER,
-              children: kitaImage ? [kitaImage] : [],
+              children: depedImage ? [depedImage] : [],
             }),
           ]),
         ],
@@ -300,8 +315,11 @@ function buildLetterhead(logos: LetterheadLogos): Table {
 /** Rows whose label matches are emphasized as accountant totals. */
 const TOTAL_ROW_LABEL = /^(TOTAL|CASH IN BANK|GRAND TOTAL|MONTHLY TOTAL)$/i;
 
-/** The "Prepared by" signature block printed under a report's tables. */
-export type WordSignature = { name: string; title: string };
+/**
+ * A labeled signature block printed under a report's tables, e.g.
+ * "Prepared by:" / "Approved by:". Mirrors the hand-kept forms.
+ */
+export type ReportSignature = { label: string; name: string; title: string };
 
 /** Cell padding in twips (1/1440 in). */
 const CELL_MARGINS = { top: 80, bottom: 80, left: 115, right: 115 };
@@ -400,7 +418,7 @@ function buildWordDocument(
   schoolYear: string,
   tables: ReportTable[],
   logos: LetterheadLogos,
-  signature?: WordSignature,
+  signatures?: ReportSignature[],
 ): Document {
   const children: (Paragraph | Table)[] = [];
 
@@ -452,22 +470,22 @@ function buildWordDocument(
     }
   });
 
-  // "Prepared by" signature block, when the report calls for one.
-  if (signature) {
+  // Signature blocks (e.g. "Prepared by:" / "Approved by:"), when called for.
+  signatures?.forEach((sig, index) => {
     children.push(
       new Paragraph({
-        spacing: { before: 480, after: 40 },
-        children: [new TextRun({ text: "Prepared by:", size: 20 })],
+        spacing: { before: index === 0 ? 480 : 320, after: 40 },
+        children: [new TextRun({ text: sig.label, size: 20 })],
       }),
       new Paragraph({
         spacing: { after: 20 },
-        children: [new TextRun({ text: signature.name, bold: true, size: 22 })],
+        children: [new TextRun({ text: sig.name, bold: true, size: 22 })],
       }),
       new Paragraph({
-        children: [new TextRun({ text: signature.title, size: 20 })],
+        children: [new TextRun({ text: sig.title, size: 20 })],
       }),
     );
-  }
+  });
 
   return new Document({
     creator: "KITA — Gulayan ng Paaralan",
@@ -503,7 +521,7 @@ export async function downloadWord(
   reportTitle: string,
   schoolYear: string,
   tables: ReportTable[],
-  signature?: WordSignature,
+  signatures?: ReportSignature[],
 ) {
   const logos = await loadLetterheadLogos();
   const document = buildWordDocument(
@@ -511,7 +529,7 @@ export async function downloadWord(
     schoolYear,
     tables,
     logos,
-    signature,
+    signatures,
   );
   const blob = await Packer.toBlob(document);
   downloadBlob(

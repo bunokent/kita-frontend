@@ -31,6 +31,18 @@ export function longDate(dateStr: string): string {
   return format(parseISO(dateStr), "d MMM yyyy");
 }
 
+/**
+ * '2026-06-18' -> '06/18/2026' (MM/DD/YYYY) for the Word and Excel exports.
+ * Pure string surgery on the backend's YYYY-MM-DD, so no time zone can shift
+ * the day. Anything already in another shape passes through untouched.
+ */
+export function exportDate(dateStr: string): string {
+  const parts = dateStr.split("-");
+  if (parts.length !== 3) return dateStr;
+  const [year, month, day] = parts;
+  return `${month}/${day}/${year}`;
+}
+
 /** '2026-07' -> 'July 2026' for the month filter. */
 export function monthLabel(month: string): string {
   return format(parseISO(`${month}-01`), "MMMM yyyy");

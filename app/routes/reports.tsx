@@ -7,7 +7,11 @@ import {
   FileText as WordFile,
   Printer,
 } from "lucide-react";
-import { downloadExcel, downloadWord } from "../lib/report-export";
+import {
+  downloadExcel,
+  downloadWord,
+  type ReportSignature,
+} from "../lib/report-export";
 import { useSchoolYear } from "../lib/school-year";
 import {
   useMonthlyIncome,
@@ -16,7 +20,13 @@ import {
   useSalesByVegetable,
   useSummary,
 } from "../hooks";
-import { longDate, peso, plainAmount, shortDate } from "../lib/format";
+import {
+  exportDate,
+  longDate,
+  peso,
+  plainAmount,
+  shortDate,
+} from "../lib/format";
 import { PrintHeader } from "../components/PrintHeader";
 import { PageHeader } from "../components/PageHeader";
 import { Button } from "../components/ui/Button";
@@ -29,7 +39,7 @@ import {
   STATUS_ORDER,
   STATUS_TONES,
 } from "../components/Stake";
-import type { Person, VegetableSale } from "../types/api";
+import type { SignatureEntry, VegetableSale } from "../types/api";
 
 const TABS = [
   { id: "summary", label: "Summary" },
@@ -115,6 +125,16 @@ export default function ReportsPage() {
     setExportOpen(false);
     if (!selectedId || !selected) return;
 
+    /** Signature blocks for the exports, straight from the Signatures tab. */
+    const exportSignatures = (report: {
+      signatures?: SignatureEntry[];
+    }): ReportSignature[] =>
+      (report.signatures ?? []).map((sig) => ({
+        label: sig.label.endsWith(":") ? sig.label : `${sig.label}:`,
+        name: sig.name,
+        title: sig.position,
+      }));
+
     if (tab === "summary") {
       const response = await fetch(`${import.meta.env.VITE_API_URL ?? "http://localhost:5081/api"}/reports/${selectedId}/summary`, {
         headers: { Authorization: `Bearer ${localStorage.getItem("kita_token")}` },
@@ -124,11 +144,12 @@ export default function ReportsPage() {
       const table = {
         title: "Summary",
         columns: ["Date", "Particulars", "Income", "Expenses"],
-        rows: report.rows.map((row: { date?: string; particulars: string; income?: number; expense?: number }) => [row.date ?? "", row.particulars, row.income ?? null, row.expense ?? null]),
+        rows: report.rows.map((row: { date?: string | null; particulars: string; income?: number; expense?: number }) => [row.date ? exportDate(row.date) : "", row.particulars, row.income ?? null, row.expense ?? null]),
       };
       table.rows.push(["", "TOTAL", report.total_income, report.total_expense], ["", "CASH IN BANK", report.cash_balance, null]);
-      if (format === "excel") await downloadExcel("SUMMARY OF INCOME & EXPENSES IN GPP", selected.label, [table]);
-      else await downloadWord("SUMMARY OF INCOME & EXPENSES IN GPP", selected.label, [table]);
+      const signatures = exportSignatures(report);
+      if (format === "excel") await downloadExcel("SUMMARY OF INCOME & EXPENSES IN GPP", selected.label, [table], signatures);
+      else await downloadWord("SUMMARY OF INCOME & EXPENSES IN GPP", selected.label, [table], signatures);
     } else if (tab === "ngp") {
       const apiBase = import.meta.env.VITE_API_URL ?? "http://localhost:5081/api";
       const authHeaders = { Authorization: `Bearer ${localStorage.getItem("kita_token")}` };
@@ -138,12 +159,10 @@ export default function ReportsPage() {
       ]);
       if (!salesResponse.ok) return;
       const sales: VegetableSale[] = await salesResponse.json();
-      let signature: { name: string; title: string } | undefined;
+      let signatures: ReportSignature[] = [];
       if (summaryResponse.ok) {
         const summary = await summaryResponse.json();
-        if (summary.prepared_by) {
-          signature = { name: summary.prepared_by.name, title: summary.prepared_by.title };
-        }
+        signatures = exportSignatures(summary);
       }
       const table = {
         title: "NGP income",
@@ -151,7 +170,7 @@ export default function ReportsPage() {
         rows: buildNgpLedger(sales).map((row): (string | number | null)[] =>
           row.kind === "sale"
             ? [
-                row.sale.sale_date,
+                exportDate(row.sale.sale_date),
                 `${row.sale.quantity} ${row.sale.unit_abbreviation}`,
                 row.sale.amount,
                 row.sale.vegetable_name,
@@ -161,7 +180,7 @@ export default function ReportsPage() {
         ),
       };
       if (format === "excel") await downloadExcel("NGP INCOME", selected.label, [table]);
-      else await downloadWord("NGP INCOME", selected.label, [table], signature);
+      else await downloadWord("NGP INCOME", selected.label, [table], signatures);
     } else if (tab === "monthly") {
       const response = await fetch(`${import.meta.env.VITE_API_URL ?? "http://localhost:5081/api"}/reports/${selectedId}/monthly-income`, {
         headers: { Authorization: `Bearer ${localStorage.getItem("kita_token")}` },
@@ -187,7 +206,7 @@ export default function ReportsPage() {
       });
       if (!response.ok) return;
       const report = await response.json();
-      const table = { title: "Planting status", columns: ["Vegetable", "Location", "Planted on", "Expected harvest", "Status", "Day"], rows: report.items.map((item: { vegetable_name: string; location?: string; planted_on: string; expected_harvest_on?: string; status: string; days_since_planted: number }) => [item.vegetable_name, item.location ?? "", item.planted_on, item.expected_harvest_on ?? "", STATUS_LABELS[item.status as keyof typeof STATUS_LABELS], item.days_since_planted]) };
+      const table = { title: "Planting status", columns: ["Vegetable", "Location", "Planted on", "Expected harvest", "Status", "Day"], rows: report.items.map((item: { vegetable_name: string; location?: string; planted_on: string; expected_harvest_on?: string; status: string; days_since_planted: number }) => [item.vegetable_name, item.location ?? "", exportDate(item.planted_on), item.expected_harvest_on ? exportDate(item.expected_harvest_on) : "", STATUS_LABELS[item.status as keyof typeof STATUS_LABELS], item.days_since_planted]) };
       if (format === "excel") await downloadExcel("PLANTING STATUS", selected.label, [table]);
       else await downloadWord("PLANTING STATUS", selected.label, [table]);
     }
@@ -455,39 +474,42 @@ function SummaryReport({ schoolYearId, schoolYear }: ReportProps) {
         </table>
       </div>
 
-      <SignatureBlock
-        preparedBy={report.prepared_by}
-        approvedBy={report.approved_by}
-      />
+      <SignatureBlock signatures={report.signatures} />
     </ReportSheet>
   );
 }
 
-function SignatureBlock({
-  preparedBy,
-  approvedBy,
-}: {
-  preparedBy: Person;
-  approvedBy: Person[];
-}) {
+/**
+ * The signature blocks exactly as they print: "Prepared by" on the left,
+ * everything else (typically "Approved by") stacked on the right.
+ */
+function SignatureBlock({ signatures }: { signatures: SignatureEntry[] }) {
+  if (signatures.length === 0) return null;
+
+  const isPrepared = (sig: SignatureEntry) =>
+    sig.label.toLowerCase().startsWith("prepared");
+  const prepared = signatures.filter(isPrepared);
+  const others = signatures.filter((sig) => !isPrepared(sig));
+
+  const block = (sig: SignatureEntry) => (
+    <div>
+      <div className="mb-2 border-t border-ink" aria-hidden="true" />
+      <p className="font-semibold text-ink">{sig.name}</p>
+      <p className="text-sm text-ink-soft">{sig.position}</p>
+      <p className="mt-2 text-xs font-medium text-ink-soft">{sig.label}</p>
+    </div>
+  );
+
   return (
     <div className="mt-12 grid grid-cols-1 gap-10 sm:grid-cols-2">
-      <div>
-        <div className="mb-2 border-t border-ink" aria-hidden="true" />
-        <p className="font-semibold text-ink">{preparedBy.name}</p>
-        <p className="text-sm text-ink-soft">{preparedBy.title}</p>
-        <p className="mt-2 text-xs font-medium text-ink-soft">Prepared by</p>
+      <div className="flex flex-col gap-8">
+        {prepared.map((sig, index) => (
+          <div key={`prepared-${index}`}>{block(sig)}</div>
+        ))}
       </div>
       <div className="flex flex-col gap-8">
-        {approvedBy.map((person, index) => (
-          <div key={index}>
-            <div className="mb-2 border-t border-ink" aria-hidden="true" />
-            <p className="font-semibold text-ink">{person.name}</p>
-            <p className="text-sm text-ink-soft">{person.title}</p>
-            <p className="mt-2 text-xs font-medium text-ink-soft">
-              Approved by
-            </p>
-          </div>
+        {others.map((sig, index) => (
+          <div key={`approved-${index}`}>{block(sig)}</div>
         ))}
       </div>
     </div>
@@ -570,12 +592,7 @@ function NgpIncomeReport({ schoolYearId, schoolYear }: ReportProps) {
             </table>
           </div>
 
-          {summary?.prepared_by && (
-            <SignatureBlock
-              preparedBy={summary.prepared_by}
-              approvedBy={[]}
-            />
-          )}
+          {summary && <SignatureBlock signatures={summary.signatures} />}
         </>
       )}
     </ReportSheet>

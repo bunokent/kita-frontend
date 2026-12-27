@@ -17,6 +17,7 @@ export default [
     route("vegetables", "routes/vegetables.tsx"),
     route("reports", "routes/reports.tsx"),
     route("school-years", "routes/school-years.tsx"),
+    route("signatures", "routes/signatures.tsx"),
     route("settings", "routes/settings.tsx"),
   ]),
 ] satisfies RouteConfig;

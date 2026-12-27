@@ -11,6 +11,7 @@ import {
   Carrot,
   ChevronDown,
   Coins,
+  FileSignature,
   FileText,
   LayoutDashboard,
   MoreHorizontal,
@@ -65,6 +66,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { to: "/app/reports", label: "Reports", icon: FileText, bottom: true },
       { to: "/app/school-years", label: "School Year", icon: CalendarDays },
+      { to: "/app/signatures", label: "Signatures", icon: FileSignature },
       { to: "/app/settings", label: "Settings", icon: Settings },
     ],
   },
@@ -292,7 +294,7 @@ function Shell({ email, displayName, moreOpen, setMoreOpen, onLogout }: ShellPro
         </button>
       </nav>
 
-      {/* More sheet: Balance, Other income, Vegetables, School Year, Settings */}
+      {/* More sheet: Balance, Other income, Vegetables, School Year, Signatures, Settings */}
       {moreOpen && (
         <>
           <div
