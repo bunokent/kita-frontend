@@ -23,7 +23,6 @@ import { Badge } from "../components/ui/Badge";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorAlert } from "../components/ui/ErrorAlert";
 import { LoadingState } from "../components/ui/LoadingState";
-import { Pagination } from "../components/Pagination";
 import {
   STATUS_LABELS,
   STATUS_ORDER,
@@ -88,7 +87,7 @@ export default function ReportsPage() {
       };
       table.rows.push(["", "TOTAL", report.total_income, report.total_expense], ["", "CASH IN BANK", report.cash_balance, null]);
       if (format === "excel") await downloadExcel("SUMMARY OF INCOME & EXPENSES IN GPP", selected.label, [table]);
-      else downloadWord("SUMMARY OF INCOME & EXPENSES IN GPP", selected.label, [table]);
+      else await downloadWord("SUMMARY OF INCOME & EXPENSES IN GPP", selected.label, [table]);
     } else if (tab === "monthly") {
       const response = await fetch(`${import.meta.env.VITE_API_URL ?? "http://localhost:5081/api"}/reports/${selectedId}/monthly-income`, {
         headers: { Authorization: `Bearer ${localStorage.getItem("kita_token")}` },
@@ -98,7 +97,7 @@ export default function ReportsPage() {
       const table = { title: "Monthly income", columns: ["Month", "Income", "Signature"], rows: report.months.map((month: { label: string; total: number }) => [month.label, month.total, ""]) };
       table.rows.push(["TOTAL", report.total, ""]);
       if (format === "excel") await downloadExcel("GPP INCOME", selected.label, [table]);
-      else downloadWord("GPP INCOME", selected.label, [table]);
+      else await downloadWord("GPP INCOME", selected.label, [table]);
     } else if (tab === "vegetable") {
       const response = await fetch(`${import.meta.env.VITE_API_URL ?? "http://localhost:5081/api"}/reports/${selectedId}/sales-by-vegetable`, {
         headers: { Authorization: `Bearer ${localStorage.getItem("kita_token")}` },
@@ -107,7 +106,7 @@ export default function ReportsPage() {
       const report = await response.json();
       const table = { title: "Sales by vegetable", columns: ["Vegetable", "Unit", "Sales", "Total quantity", "Total amount"], rows: report.items.map((item: { vegetable_name: string; unit_abbreviation: string; sales_count: number; total_quantity: number; total_amount: number }) => [item.vegetable_name, item.unit_abbreviation, item.sales_count, item.total_quantity, item.total_amount]) };
       if (format === "excel") await downloadExcel("SALES PER VEGETABLE", selected.label, [table]);
-      else downloadWord("SALES PER VEGETABLE", selected.label, [table]);
+      else await downloadWord("SALES PER VEGETABLE", selected.label, [table]);
     } else {
       const response = await fetch(`${import.meta.env.VITE_API_URL ?? "http://localhost:5081/api"}/reports/${selectedId}/planting-status?include_closed=true`, {
         headers: { Authorization: `Bearer ${localStorage.getItem("kita_token")}` },
@@ -116,7 +115,7 @@ export default function ReportsPage() {
       const report = await response.json();
       const table = { title: "Planting status", columns: ["Vegetable", "Location", "Planted on", "Expected harvest", "Status", "Day"], rows: report.items.map((item: { vegetable_name: string; location?: string; planted_on: string; expected_harvest_on?: string; status: string; days_since_planted: number }) => [item.vegetable_name, item.location ?? "", item.planted_on, item.expected_harvest_on ?? "", STATUS_LABELS[item.status as keyof typeof STATUS_LABELS], item.days_since_planted]) };
       if (format === "excel") await downloadExcel("PLANTING STATUS", selected.label, [table]);
-      else downloadWord("PLANTING STATUS", selected.label, [table]);
+      else await downloadWord("PLANTING STATUS", selected.label, [table]);
     }
   }
 
@@ -191,7 +190,7 @@ export default function ReportsPage() {
                           Word document
                         </span>
                         <span className="mt-0.5 block text-xs leading-tight text-ink-soft">
-                          .doc document
+                          .docx document
                         </span>
                       </span>
                     </button>
@@ -295,23 +294,13 @@ function ReportSheet({ children }: { children: ReactNode }) {
   );
 }
 
-function rowClass(index: number, start: number, pageSize: number) {
-  return index >= start && index < start + pageSize ? undefined : "off-page";
-}
-
 // --- Summary: the Excel layout ---
 
 function SummaryReport({ schoolYearId, schoolYear }: ReportProps) {
   const { data: report, isLoading, isError } = useSummary(schoolYearId);
-  const [page, setPage] = useState(1);
-  const pageSize = 10;
 
   if (isLoading) return <ReportLoading />;
   if (isError || !report) return <ReportError />;
-
-  const pageCount = Math.max(1, Math.ceil(report.rows.length / pageSize));
-  const safePage = Math.min(page, pageCount);
-  const start = (safePage - 1) * pageSize;
 
   return (
     <ReportSheet>
@@ -341,10 +330,7 @@ function SummaryReport({ schoolYearId, schoolYear }: ReportProps) {
           </thead>
           <tbody>
             {report.rows.map((row, index) => (
-              <tr
-                key={index}
-                className={rowClass(index, start, pageSize)}
-              >
+              <tr key={index}>
                 <td className="whitespace-nowrap text-ink-soft">
                   {row.date ? shortDate(row.date) : ""}
                 </td>
@@ -390,13 +376,6 @@ function SummaryReport({ schoolYearId, schoolYear }: ReportProps) {
         </table>
       </div>
 
-      <Pagination
-        page={safePage}
-        pageSize={pageSize}
-        total={report.rows.length}
-        onPageChange={setPage}
-      />
-
       <SignatureBlock
         preparedBy={report.prepared_by}
         approvedBy={report.approved_by}
@@ -440,15 +419,9 @@ function SignatureBlock({
 
 function MonthlyIncomeReport({ schoolYearId, schoolYear }: ReportProps) {
   const { data: report, isLoading, isError } = useMonthlyIncome(schoolYearId);
-  const [page, setPage] = useState(1);
-  const pageSize = 10;
 
   if (isLoading) return <ReportLoading />;
   if (isError || !report) return <ReportError />;
-
-  const pageCount = Math.max(1, Math.ceil(report.months.length / pageSize));
-  const safePage = Math.min(page, pageCount);
-  const start = (safePage - 1) * pageSize;
 
   return (
     <ReportSheet>
@@ -471,11 +444,8 @@ function MonthlyIncomeReport({ schoolYearId, schoolYear }: ReportProps) {
             </tr>
           </thead>
           <tbody>
-            {report.months.map((month, index) => (
-              <tr
-                key={month.month}
-                className={rowClass(index, start, pageSize)}
-              >
+            {report.months.map((month) => (
+              <tr key={month.month}>
                 <td className="font-medium text-ink">{month.label}</td>
                 <td className="num whitespace-nowrap text-pechay">
                   {plainAmount(month.total)}
@@ -496,13 +466,6 @@ function MonthlyIncomeReport({ schoolYearId, schoolYear }: ReportProps) {
         </table>
       </div>
 
-      <Pagination
-        page={safePage}
-        pageSize={pageSize}
-        total={report.months.length}
-        onPageChange={setPage}
-      />
-
       <p className="mt-6 border-t border-rule pt-4 text-sm leading-relaxed text-ink-soft">
         {report.note}
       </p>
@@ -514,8 +477,6 @@ function MonthlyIncomeReport({ schoolYearId, schoolYear }: ReportProps) {
 
 function SalesByVegetableReport({ schoolYearId, schoolYear }: ReportProps) {
   const { data: report, isLoading, isError } = useSalesByVegetable(schoolYearId);
-  const [page, setPage] = useState(1);
-  const pageSize = 10;
 
   if (isLoading) return <ReportLoading />;
   if (isError || !report) return <ReportError />;
@@ -529,9 +490,6 @@ function SalesByVegetableReport({ schoolYearId, schoolYear }: ReportProps) {
     );
   }
 
-  const pageCount = Math.max(1, Math.ceil(report.items.length / pageSize));
-  const safePage = Math.min(page, pageCount);
-  const start = (safePage - 1) * pageSize;
   const totalAmount = report.items.reduce(
     (sum, item) => sum + item.total_amount,
     0,
@@ -565,10 +523,7 @@ function SalesByVegetableReport({ schoolYearId, schoolYear }: ReportProps) {
           </thead>
           <tbody>
             {report.items.map((item, index) => (
-              <tr
-                key={index}
-                className={rowClass(index, start, pageSize)}
-              >
+              <tr key={index}>
                 <td className="font-medium text-ink">
                   {item.vegetable_name}
                 </td>
@@ -595,12 +550,6 @@ function SalesByVegetableReport({ schoolYearId, schoolYear }: ReportProps) {
         </table>
       </div>
 
-      <Pagination
-        page={safePage}
-        pageSize={pageSize}
-        total={report.items.length}
-        onPageChange={setPage}
-      />
     </ReportSheet>
   );
 }
@@ -612,15 +561,9 @@ function PlantingStatusReport({ schoolYearId, schoolYear }: ReportProps) {
     schoolYearId,
     true,
   );
-  const [page, setPage] = useState(1);
-  const pageSize = 10;
 
   if (isLoading) return <ReportLoading />;
   if (isError || !report) return <ReportError />;
-
-  const pageCount = Math.max(1, Math.ceil(report.items.length / pageSize));
-  const safePage = Math.min(page, pageCount);
-  const start = (safePage - 1) * pageSize;
 
   return (
     <ReportSheet>
@@ -675,11 +618,8 @@ function PlantingStatusReport({ schoolYearId, schoolYear }: ReportProps) {
                 </tr>
               </thead>
               <tbody>
-                {report.items.map((item, index) => (
-                  <tr
-                    key={item.id}
-                    className={rowClass(index, start, pageSize)}
-                  >
+                {report.items.map((item) => (
+                  <tr key={item.id}>
                     <td className="font-medium text-ink">
                       {item.vegetable_name}
                     </td>
@@ -703,13 +643,6 @@ function PlantingStatusReport({ schoolYearId, schoolYear }: ReportProps) {
               </tbody>
             </table>
           </div>
-
-          <Pagination
-            page={safePage}
-            pageSize={pageSize}
-            total={report.items.length}
-            onPageChange={setPage}
-          />
         </>
       )}
     </ReportSheet>

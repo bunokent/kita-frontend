@@ -32,7 +32,7 @@ KITA is an independent project for school garden coordination. It is not an offi
 - Manages the vegetable reference list used by the sales and planting forms, with a paginated ledger and quick-add.
 - Keeps computed totals derived from ledger entries rather than stored separately.
 - Supports harvesting-only sales entry and notes for failed plantings.
-- Provides paginated ledgers and branded, print-ready reports and exports.
+- Provides paginated ledgers and branded, print-ready reports with full-row views, plus Excel (.xlsx) and Word (.docx) exports styled as formal monochrome school forms.
 - Two-factor sign-in: after entering the correct password, a 6-digit code is emailed and must be entered in a premium OTP input to complete the login. A security notification email is sent after each successful sign-in, showing device, browser, IP address, and timestamp.
 - Offers a responsive interface designed for desktop, tablet, and mobile use.
 - Shows actual internet reachability in the profile status, including when Wi-Fi is connected without internet access.
@@ -45,7 +45,7 @@ KITA is an independent project for school garden coordination. It is not an offi
 | Styling | Tailwind CSS 4 |
 | Build | Vite 8 |
 | Data and forms | TanStack Query, Axios, React Hook Form, Zod |
-| Reporting | `@e965/xlsx`, browser print styles |
+| Reporting | `@e965/xlsx` (Excel), `docx` (Word), browser print styles |
 | API | ASP.NET Core backend (see [`KitaBackend`](../KitaBackend/README.md)) |
 
 The badges above display each technology’s logo through Shields.io. No extra badge or icon package is required by the application.
